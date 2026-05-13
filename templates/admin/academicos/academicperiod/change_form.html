@@ -1,0 +1,21 @@
+<!-- templates/admin/academicos/academicperiod/change_form.html -->
+{% extends "admin/change_form.html" %}
+{% load static %}
+
+{% block extrahead %}
+{{ block.super }}
+<link rel="stylesheet" href="{% static 'admin/academicos/css/custom.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="module">
+    {% if original %}
+        <div style="background: #e7f3ff; padding: 10px; margin-bottom: 20px; border-left: 4px solid #2196F3;">
+            <strong>📊 Período Académico:</strong> {{ original.name }}<br>
+            <strong>📅 Fechas:</strong> {{ original.start_date|date:"d/m/Y" }} - {{ original.end_date|date:"d/m/Y" }}
+        </div>
+    {% endif %}
+    
+    {{ block.super }}
+</div>
+{% endblock %}

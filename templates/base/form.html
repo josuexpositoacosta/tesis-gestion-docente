@@ -1,0 +1,40 @@
+{% extends "base/body.html" %}
+
+{% block head %}
+  {% block head_form %}
+  {% endblock %}
+{% endblock %}
+
+{% block content %}
+  <form method="post">
+    <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
+
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">
+          <i class="fas fa-plus"></i>
+          {% block title_form %}
+          {% endblock %}
+        </h3>
+        <div class="card-tools ml-auto">
+          <div class="btn-group">
+            {% block btn_form_sobre %}
+            {% endblock %}
+          </div>
+        </div>
+      </div>
+      <div class="card-body table-responsive">
+        <table class="table table-bordered" id="dataSobre">
+          <thead>
+            {% block columns %}
+            {% endblock %}
+          </thead>
+          <tbody>
+            {% block rows %}
+            {% endblock %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </form>
+{% endblock %}

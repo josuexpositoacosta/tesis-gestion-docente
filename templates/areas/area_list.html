@@ -1,0 +1,162 @@
+<!-- templates/areas/area_list.html -->
+{% extends "base/body.html" %}
+
+{% block head %}
+{% endblock %}
+
+{% block contentheader %}
+  <div class="contentheader">
+    <div class="container-fluid">
+      <div class="row mt-2">
+        <div class="col-sm-6">
+          <h1>{{ title }}</h1>
+        </div>
+        <div class="col-sm-6">
+          <ol class="breadcrumb float-sm-right">
+            <li class="breadcrumb-item">
+              <a href="">Inicio</a>
+            </li>
+            <li class="breadcrumb-item active">Áreas</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}
+
+{% block content %}
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title">
+        <i class="fas fa-building"></i>
+        Lista de Áreas
+      </h3>
+      <div class="card-tools">
+        <ul class="nav nav-pills ml-auto">
+          <li class="nav-item">
+            <a href="{% url 'exportar_areas_excel' %}" class="btn btn-success btn-sm">
+              <i class="fas fa-file-excel"></i> Exportar Excel
+            </a>
+          </li>
+        </ul>
+      </div>
+    </div>
+    <div class="card-body">
+      <!-- Filtros -->
+      <div class="row mb-3">
+        <div class="col-md-8">
+          <form method="get" class="form-inline">
+            <input type="text" name="search" class="form-control form-control-sm mr-2" placeholder="Buscar área..." value="{{ search_query }}">
+            <select name="disponibilidad" class="form-control form-control-sm mr-2">
+              <option value="">Todas las áreas</option>
+              <option value="disponibles" {% if disponibilidad_filter == 'disponibles' %}selected{% endif %}>Con cupos</option>
+              <option value="completas" {% if disponibilidad_filter == 'completas' %}selected{% endif %}>Completas</option>
+              <option value="sin_limite" {% if disponibilidad_filter == 'sin_limite' %}selected{% endif %}>Sin límite</option>
+            </select>
+            <button type="submit" class="btn btn-primary btn-sm">Filtrar</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table table-bordered table-striped" id="data">
+          <thead>
+            <tr>
+              <th>Nombre del Área</th>
+              <th>Cantidad Máxima</th>
+              <th>Empleados Actuales</th>
+              <th>Disponibles</th>
+              <th>Ocupación</th>
+              <th>Estado</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for area in areas %}
+            <tr>
+              <td><strong>{{ area.nombre_area }}</strong></td>
+              <td>
+                {% if area.max_empleados > 0 %}
+                  {{ area.max_empleados }}
+                {% else %}
+                  <span class="text-muted">Sin límite</span>
+                {% endif %}
+              </td>
+              <td><strong>{{ area.empleado_count }}</strong></td>
+              <td>
+                {% if area.max_empleados > 0 %}
+                  {% with disponibles=area.max_empleados|add:-area.empleado_count %}
+                    {% if disponibles > 0 %}
+                      <span class="badge badge-success">{{ disponibles }}</span>
+                    {% else %}
+                      <span class="badge badge-secondary">0</span>
+                    {% endif %}
+                  {% endwith %}
+                {% else %}
+                  <span class="text-muted">N/A</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if area.max_empleados > 0 %}
+                  {% widthratio area.empleado_count area.max_empleados 100 as porcentaje %}
+                  <div class="progress" style="height: 20px;">
+                    <div class="progress-bar {% if porcentaje >= 90 %}bg-danger{% elif porcentaje >= 70 %}bg-warning{% else %}bg-success{% endif %}" 
+                         style="width: {{ porcentaje }}%">
+                      {{ porcentaje }}%
+                    </div>
+                  </div>
+                {% else %}
+                  <span class="text-muted">Sin límite</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if area.max_empleados > 0 %}
+                  {% if area.empleado_count >= area.max_empleados %}
+                    <span class="badge badge-danger">Completa</span>
+                  {% else %}
+                    <span class="badge badge-success">Disponible</span>
+                  {% endif %}
+                {% else %}
+                  <span class="badge badge-info">Sin límite</span>
+                {% endif %}
+              </td>
+              <td>
+                <a href="{% url 'area_detail' area.pk %}" class="btn btn-info btn-sm">
+                  <i class="fas fa-eye"></i>
+                </a>
+              </td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="7" class="text-center text-muted">No se encontraron áreas</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Paginación -->
+      {% if is_paginated %}
+      <div class="card-footer clearfix">
+        <ul class="pagination pagination-sm m-0 float-right">
+          {% if page_obj.has_previous %}
+          <li class="page-item">
+            <a class="page-link" href="?page=1{% for key,value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">«</a>
+          </li>
+          {% endif %}
+          
+          <li class="page-item active">
+            <span class="page-link">Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
+          </li>
+          
+          {% if page_obj.has_next %}
+          <li class="page-item">
+            <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% for key,value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">»</a>
+          </li>
+          {% endif %}
+        </ul>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}

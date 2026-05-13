@@ -1,0 +1,87 @@
+html
+
+<!DOCTYPE html>
+<html lang="es" class="h-100">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="x-ua-compatible" content="ie=edge" />
+    <link rel="icon" href="{{ static('img/empty.png') }}" type="image/png" />
+    <title>{{ title }}</title>
+
+    <link rel="stylesheet" href="{{ static('lib/datatables-1.10.20/css/dataTables.bootstrap4.min.css') }}" />
+    <link rel="stylesheet" href="{{ static('lib/datatables-1.10.20/plugins/responsive-2.2.3/css/responsive.bootstrap4.min.css') }}" />
+    
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="{{ static('lib/adminlte-3.0.4/plugins/font-awesome-5.11.1/css/all.min.css') }}" />
+    
+    <!-- Theme style -->
+    <link rel="stylesheet" href="{{ static('lib/adminlte-3.0.4/css/adminlte.min.css') }}" />
+    
+    <!-- Google Font: Source Sans Pro -->
+    <link href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,400i,700" rel="stylesheet" />
+    
+    <!-- CSS de Selectize -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/selectize.js/0.12.6/css/selectize.bootstrap3.min.css" />
+    <link href="{{ static('lib/select2-4.0.13/css/select2.min.css') }}" rel="stylesheet" />
+    <link href="{{ static('lib/select2-4.0.13/css/select2-bootstrap4.min.css') }}" rel="stylesheet" />
+
+    <!-- Toastr -->
+    <link rel="stylesheet" href="{{ static('lib/toastr/toastr.min.css') }}" />
+    <link rel="stylesheet" href="{{ static('lib/jquery-confirm-v3.3.4/jquery-confirm.min.css') }}" />
+
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <!-- Bootstrap 4 -->
+    <script src="{{ static('lib/adminlte-3.0.4/plugins/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
+    <!-- AdminLTE App -->
+    <script src="{{ static('lib/adminlte-3.0.4/js/adminlte.min.js') }}"></script>
+    
+    <!-- DataTables -->
+    <script src="{{ static('lib/datatables-1.10.20/js/jquery.dataTables.js') }}"></script>
+    <script src="{{ static('lib/datatables-1.10.20/js/dataTables.bootstrap4.min.js') }}"></script>
+    <script src="{{ static('lib/datatables-1.10.20/plugins/responsive-2.2.3/js/dataTables.responsive.min.js') }}"></script>
+    <script src="{{ static('lib/datatables-1.10.20/plugins/responsive-2.2.3/js/responsive.bootstrap4.min.js') }}"></script>
+
+    <!-- SweetAlert2 -->
+    <script src="{{ static('lib/sweetalert2-9.10.0/sweetalert2.all.min.js') }}"></script>
+    <!-- jQuery Confirm -->
+    <script src="{{ static('lib/jquery-confirm-v3.3.4/jquery-confirm.min.js') }}"></script>
+    <!-- Toastr -->
+    <script src="{{ static('lib/toastr/toastr.min.js') }}"></script>
+    <!-- intlTelInput -->
+    <script src="{{ static('lib/intl-tel-input-18.3.3/js/intlTelInput.min.js') }}"></script>
+    
+    <!-- Selectize -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/selectize.js/0.12.6/js/standalone/selectize.min.js"></script>
+    <!-- Select2 -->
+    <script src="{{ static('lib/select2-4.0.13/js/select2.min.js') }}"></script>
+    <script src="{{ static('lib/select2-4.0.13/js/i18n/es.js') }}"></script>
+
+    <!-- Estilos personalizados -->
+    <style>
+        .toast-message {
+            color: black;
+        }
+    </style>
+
+    {% block head %}
+    {% endblock %}
+</head>
+<body class="layout-fixed sidebar-mini">
+    <div class="wrapper">
+        {% block body %}
+        {% endblock %}
+    </div>
+
+    <script>
+        $(document).ready(function () {
+            // Inicializa Select2
+            $('select').select2({
+                theme: 'bootstrap4' // O el tema que desees usar
+            });
+
+        });
+    </script>
+</body>
+</html>

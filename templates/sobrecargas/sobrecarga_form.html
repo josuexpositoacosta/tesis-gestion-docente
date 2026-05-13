@@ -1,0 +1,70 @@
+<!-- templates/sobrecargas/sobrecarga_form.html -->
+{% extends "base/forms.html" %}
+{% load widget_tweaks %}
+
+{% block head_form %}
+{% endblock %}
+
+{% block title_form %}
+  {% if object %}Editar{% else %}Crear{% endif %} Sobrecarga
+{% endblock %}
+
+{% block btn_form_sobre %}
+  <a href="{% url 'sobrecarga_list' %}" class="btn btn-secondary btn-sm">
+    <i class="fas fa-times"></i> Cancelar
+  </a>
+  <button type="submit" class="btn btn-primary btn-sm">
+    <i class="fas fa-save"></i> Guardar
+  </button>
+{% endblock %}
+
+{% block columns %}
+  <tr>
+    <th colspan="2">Información Básica</th>
+  </tr>
+{% endblock %}
+
+{% block rows %}
+  <tr>
+    <td style="width: 50%;">
+      <div class="form-group">
+        <label for="{{ form.empleado.id_for_label }}">{{ form.empleado.label }}</label>
+        {{ form.empleado|add_class:"form-control form-control-sm" }}
+        {% if form.empleado.errors %}
+          <div class="text-danger">{{ form.empleado.errors }}</div>
+        {% endif %}
+      </div>
+    </td>
+    <td style="width: 50%;">
+      <div class="form-group">
+        <label for="{{ form.mensual.id_for_label }}">{{ form.mensual.label }}</label>
+        {{ form.mensual|add_class:"form-control form-control-sm" }}
+        {% if form.mensual.errors %}
+          <div class="text-danger">{{ form.mensual.errors }}</div>
+        {% endif %}
+      </div>
+    </td>
+  </tr>
+  <tr>
+    <th colspan="2">Horas por Actividad</th>
+  </tr>
+  {% for field in form %}
+    {% if field.name|slice:":10" == "actividad_" %}
+      {% if forloop.counter0|divisibleby:"4" %}
+        <tr>
+      {% endif %}
+      <td style="width: 25%;">
+        <div class="form-group">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field|add_class:"form-control form-control-sm" }}
+          {% if field.errors %}
+            <div class="text-danger">{{ field.errors }}</div>
+          {% endif %}
+        </div>
+      </td>
+      {% if forloop.counter|divisibleby:"4" or forloop.last %}
+        </tr>
+      {% endif %}
+    {% endif %}
+  {% endfor %}
+{% endblock %}

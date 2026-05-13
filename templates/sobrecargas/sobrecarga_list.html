@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block content %}
+    <h2>{{ titulo }}</h2>
+    <a href="{% url 'sobrecargas:create' %}" class="btn btn-primary mb-3">
+        ➕ Crear Nueva Sobrecarga
+    </a>
+
+    {% if messages %}
+        <ul class="messages">
+            {% for message in messages %}
+                <li{% if message.tags %} class="{{ message.tags }}"{% endif %}>{{ message }}</li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Empleado</th>
+                <th>Área</th>
+                <th>Periodo</th>
+                <th>Total Horas</th>
+                <th>Horas Sobrecarga</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for sobrecarga in sobrecargas %}
+            <tr>
+                <td>{{ sobrecarga.pk }}</td>
+                <td>{{ sobrecarga.empleado.nombre_completo }}</td>
+                <td>{{ sobrecarga.area.nombre_area }}</td>
+                <td>{{ sobrecarga.month_year }}</td>
+                <td>{{ sobrecarga.total_horas_trabajadas }}</td>
+                <td>{{ sobrecarga.horas_sobrecarga }}</td>
+                <td>
+                    <a href="{% url 'sobrecargas:update' sobrecarga.pk %}" class="btn btn-sm btn-info">✏️ Editar</a>
+                    <a href="{% url 'sobrecargas:delete' sobrecarga.pk %}" class="btn btn-sm btn-danger">❌ Eliminar</a>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="7">No hay sobrecargas registradas.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% endblock %}

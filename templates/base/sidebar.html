@@ -1,0 +1,74 @@
+<aside class="main-sidebar sidebar-dark-primary elevation-4">
+  <a href="" class="brand-link">
+    <img src="{{ static('img/logo.png') }}" alt="AdminLTE Logo" class="brand-image img-circle elevation-3" style="opacity: .8;" />
+    <span class="brand-text font-weight-light">BonusPay</span>
+  </a>
+  <div class="sidebar">
+    <div class="user-panel mt-3 pb-3 mb-3 d-flex">
+      <div class="image">
+        <img src="" class="img-circle elevation-2" alt="User Image" />
+      </div>
+      <div class="info">
+        <a href="#" class="d-block">{{ user.first_name }} {{ user.last_name }}</a>
+      </div>
+    </div>
+    <nav class="mt-2">
+      <ul class="nav nav-pills nav-sidebar flex-column" data-widget="treeview" role="menu" data-accordion="false">
+        <li class="nav-header">Administraciones</li>
+        <li class="nav-item">
+          <a href="#" class="nav-link {% if 'area_list' in request.path or 'employed_list' in request.path or 'underpaid_employees_list' in request.path %}active{% endif %}" data-toggle="collapse" aria-expanded="{% if 'area_list' in request.path or 'employed_list' in request.path or 'underpaid_employees_list' in request.path %}true{% else %}false{% endif %}">
+            <i class="nav-icon fas fa-cog fa-lg"></i>
+            <p>
+              Configuraciones
+              <i class="fas fa-angle-left right"></i>
+            </p>
+          </a>
+          <ul class="nav nav-treeview collapse {% if 'area_list' in request.path or 'employed_list' in request.path or 'underpaid_employees_list' in request.path %}show{% endif %}" data-parent="#">
+            <li class="nav-item">
+              <a href="{{ url('employed_list') }}" class="nav-link {% if 'employed_list' in request.path %}active{% endif %}">
+                <span class="fa-stack"><i class="fas fa-users fa-stack-1x" style="font-size: 24px;"></i></span>
+                <p>Empleados</p>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a href="{{ url('area_list') }}" class="nav-link {% if 'area_list' in request.path %}active{% endif %}">
+                <span class="fa-stack"><i class="fas fa-building fa-stack-1x" style="font-size: 24px;"></i></span>
+                <p>Unidades Organizativas</p>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a href="{{ url('underpaid_employees_list') }}" class="nav-link {% if 'underpaid_employees_list' in request.path %}active{% endif %}">
+                <span class="fa-stack">
+                  <i class="fas fa-user fa-stack-1x"></i>
+                  <i class="fas fa-ban fa-stack-2x" style="font-size: 30px;"></i>
+                </span>
+                <p>Empleados Baja</p>
+              </a>
+            </li>
+          </ul>
+        </li>
+      </ul>
+    </nav>
+  </div>
+</aside>
+
+<style>
+  .nav-link {
+    display: flex;
+    align-items: center;
+  }
+  
+  .fa-stack {
+    margin-right: 10px; 
+  }
+
+  .nav-link.active {
+    background-color: #e9ecef !important;
+    color: #212529 !important;
+  }
+
+  .nav-treeview li.active > a {
+    background-color: #e9ecef !important;
+    color: #212529 !important;
+  }
+</style>

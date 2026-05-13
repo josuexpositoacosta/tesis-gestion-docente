@@ -1,0 +1,194 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}Historial de Redistribuciones - {{ periodo.name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .historial-container {
+        max-width: 1400px;
+        margin: 0 auto;
+    }
+    .log-card {
+        border-left: 4px solid #007bff;
+        margin-bottom: 20px;
+    }
+    .log-header {
+        background-color: #f8f9fa;
+        padding: 15px;
+        border-bottom: 1px solid #dee2e6;
+    }
+    .log-body {
+        padding: 15px;
+    }
+    .cambio-item {
+        padding: 10px;
+        border-bottom: 1px solid #e9ecef;
+    }
+    .cambio-item:last-child {
+        border-bottom: none;
+    }
+    .diferencia-positiva {
+        color: #28a745;
+        font-weight: bold;
+    }
+    .diferencia-negativa {
+        color: #dc3545;
+        font-weight: bold;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="historial-container">
+    <div class="card">
+        <div class="card-header bg-info text-white">
+            <h3 class="mb-0">
+                <i class="fas fa-history"></i> 
+                Historial de Redistribuciones
+            </h3>
+        </div>
+        
+        <div class="card-body">
+            <div class="alert alert-info">
+                <h5><i class="fas fa-info-circle"></i> Información del Período</h5>
+                <p class="mb-1"><strong>Nombre:</strong> {{ periodo.name }}</p>
+                <p class="mb-1"><strong>Presupuesto Total:</strong> ${{ periodo.presupuesto_total|floatformat:2 }}</p>
+                <p class="mb-0"><strong>Total de Redistribuciones:</strong> {{ page_obj.paginator.count }}</p>
+            </div>
+            
+            <div class="mb-3">
+                <a href="{% url 'admin:academicos_academicperiod_change' periodo.pk %}" 
+                   class="btn btn-secondary">
+                    <i class="fas fa-arrow-left"></i> Volver al Período
+                </a>
+                <a href="{% url 'academicos:redistribuir_presupuesto' periodo.pk %}" 
+                   class="btn btn-success">
+                    <i class="fas fa-exchange-alt"></i> Nueva Redistribución
+                </a>
+                <a href="{% url 'academicos:visualizacion_presupuesto' periodo.pk %}" 
+                   class="btn btn-purple" style="background-color: #6f42c1; color: white;">
+                    <i class="fas fa-chart-bar"></i> Ver Gráficos
+                </a>
+                <a href="{% url 'academicos:export_redistribucion_excel' periodo.pk %}" 
+                   class="btn btn-warning">
+                    <i class="fas fa-file-excel"></i> Exportar Excel
+                </a>
+            </div>
+            
+            {% if logs %}
+                {% for log in logs %}
+                <div class="card log-card">
+                    <div class="log-header">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <strong><i class="fas fa-user"></i> {{ log.user.get_full_name|default:log.user.username }}</strong>
+                            </div>
+                            <div class="col-md-6 text-right">
+                                <span class="badge badge-info">
+                                    <i class="far fa-clock"></i> 
+                                    {{ log.timestamp|date:"d/m/Y H:i" }}
+                                </span>
+                            </div>
+                        </div>
+                        <div class="mt-2">
+                            <small class="text-muted">{{ log.change_message }}</small>
+                        </div>
+                    </div>
+                    
+                    <div class="log-body">
+                        <h6><strong>Cambios realizados:</strong></h6>
+                        
+                        {% if log.details.cambios %}
+                        <div class="table-responsive">
+                            <table class="table table-sm table-hover">
+                                <thead class="thead-light">
+                                    <tr>
+                                        <th width="30%">Mes</th>
+                                        <th width="25%">Antes</th>
+                                        <th width="25%">Después</th>
+                                        <th width="20%">Diferencia</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for cambio in log.details.cambios %}
+                                    <tr class="cambio-item">
+                                        <td>
+                                            <i class="far fa-calendar-alt"></i> 
+                                            <strong>{{ cambio.mes }}</strong>
+                                        </td>
+                                        <td>${{ cambio.antes }}</td>
+                                        <td>${{ cambio.despues }}</td>
+                                        <td>
+                                            {% if cambio.diferencia|floatformat:2|add:"0" > 0 %}
+                                                <span class="diferencia-positiva">
+                                                    <i class="fas fa-arrow-up"></i> 
+                                                    +${{ cambio.diferencia }}
+                                                </span>
+                                            {% elif cambio.diferencia|floatformat:2|add:"0" < 0 %}
+                                                <span class="diferencia-negativa">
+                                                    <i class="fas fa-arrow-down"></i> 
+                                                    ${{ cambio.diferencia }}
+                                                </span>
+                                            {% else %}
+                                                <span class="text-muted">Sin cambio</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                        <p class="text-muted">No hay detalles de cambios disponibles.</p>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+                
+                <!-- Paginación -->
+                {% if page_obj.has_other_pages %}
+                <nav aria-label="Navegación de páginas">
+                    <ul class="pagination justify-content-center">
+                        {% if page_obj.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page_obj.previous_page_number }}">
+                                    Anterior
+                                </a>
+                            </li>
+                        {% endif %}
+                        
+                        {% for num in page_obj.paginator.page_range %}
+                            {% if page_obj.number == num %}
+                                <li class="page-item active">
+                                    <span class="page-link">{{ num }}</span>
+                                </li>
+                            {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?page={{ num }}">{{ num }}</a>
+                                </li>
+                            {% endif %}
+                        {% endfor %}
+                        
+                        {% if page_obj.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page_obj.next_page_number }}">
+                                    Siguiente
+                                </a>
+                            </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+                {% endif %}
+            {% else %}
+                <div class="alert alert-warning">
+                    <h5><i class="fas fa-exclamation-triangle"></i> Sin Historial</h5>
+                    <p class="mb-0">
+                        Aún no se han realizado redistribuciones en este período académico.
+                    </p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

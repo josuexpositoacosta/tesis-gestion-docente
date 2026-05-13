@@ -1,0 +1,155 @@
+<!-- templates/empleados/empleado_list.html -->
+{% extends "base/body.html" %}
+
+{% block head %}
+{% endblock %}
+
+{% block contentheader %}
+  <div class="contentheader">
+    <div class="container-fluid">
+      <div class="row mt-2">
+        <div class="col-sm-6">
+          <h1>{{ title }}</h1>
+        </div>
+        <div class="col-sm-6">
+          <ol class="breadcrumb float-sm-right">
+            <li class="breadcrumb-item">
+              <a href="">Inicio</a>
+            </li>
+            <li class="breadcrumb-item active">Empleados</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}
+
+{% block content %}
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title">
+        <i class="fas fa-users"></i>
+        Lista de Empleados
+      </h3>
+      <div class="card-tools">
+        <ul class="nav nav-pills ml-auto">
+          <li class="nav-item">
+            <a href="{% url 'exportar_empleados_excel' %}" class="btn btn-success btn-sm">
+              <i class="fas fa-file-excel"></i> Exportar Excel
+            </a>
+          </li>
+        </ul>
+      </div>
+    </div>
+    <div class="card-body">
+      <!-- Filtros -->
+      <div class="row mb-3">
+        <div class="col-md-12">
+          <form method="get" class="form-inline">
+            <input type="text" name="search" class="form-control form-control-sm mr-2" placeholder="Buscar..." value="{{ search_query }}">
+            <select name="estado" class="form-control form-control-sm mr-2">
+              <option value="activos" {% if estado_filter == 'activos' %}selected{% endif %}>Activos</option>
+              <option value="inactivos" {% if estado_filter == 'inactivos' %}selected{% endif %}>Inactivos</option>
+              <option value="">Todos</option>
+            </select>
+            <select name="tipo_empleado" class="form-control form-control-sm mr-2">
+              <option value="">Todos los tipos</option>
+              {% for tipo, nombre in tipos_empleado %}
+                <option value="{{ tipo }}" {% if tipo_empleado_filter == tipo %}selected{% endif %}>{{ nombre }}</option>
+              {% endfor %}
+            </select>
+            <select name="area" class="form-control form-control-sm mr-2">
+              <option value="">Todas las áreas</option>
+              {% for area in areas %}
+                <option value="{{ area.id }}" {% if area_filter == area.id|stringformat:"i" %}selected{% endif %}>{{ area.nombre_area }}</option>
+              {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-primary btn-sm">Filtrar</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table table-bordered table-striped" id="data">
+          <thead>
+            <tr>
+              <th>Expediente</th>
+              <th>Nombre</th>
+              <th>Primer Apellido</th>
+              <th>Segundo Apellido</th>
+              <th>Cargo</th>
+              <th>Área(s)</th>
+              <th>Tipo</th>
+              <th>Estado</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for empleado in empleados %}
+            <tr>
+              <td><strong>{{ empleado.id_expediente }}</strong></td>
+              <td>{{ empleado.nombre }}</td>
+              <td>{{ empleado.apellido_1 }}</td>
+              <td>{{ empleado.apellido_2|default:"" }}</td>
+              <td><strong>{{ empleado.rol_trabajo.nombre }}</strong></td>
+              <td>
+                {% for area in empleado.area.all %}
+                  <span class="badge badge-secondary">{{ area.nombre_area }}</span>
+                {% empty %}
+                  <span class="text-muted">Sin áreas</span>
+                {% endfor %}
+              </td>
+              <td>
+                {% if empleado.rol_trabajo.tipo_empleado == 'DOCENTE' %}
+                  <span class="badge badge-primary">Docente</span>
+                {% else %}
+                  <span class="badge badge-secondary">No Docente</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if empleado.es_activo %}
+                  <span class="badge badge-success">Activo</span>
+                {% else %}
+                  <span class="badge badge-danger">Inactivo</span>
+                {% endif %}
+              </td>
+              <td>
+                <a href="{% url 'empleado_detail' empleado.pk %}" class="btn btn-info btn-sm">
+                  <i class="fas fa-eye"></i>
+                </a>
+              </td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="9" class="text-center text-muted">No se encontraron empleados</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Paginación -->
+      {% if is_paginated %}
+      <div class="card-footer clearfix">
+        <ul class="pagination pagination-sm m-0 float-right">
+          {% if page_obj.has_previous %}
+          <li class="page-item">
+            <a class="page-link" href="?page=1{% for key,value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">«</a>
+          </li>
+          {% endif %}
+          
+          <li class="page-item active">
+            <span class="page-link">Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
+          </li>
+          
+          {% if page_obj.has_next %}
+          <li class="page-item">
+            <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% for key,value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">»</a>
+          </li>
+          {% endif %}
+        </ul>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}
