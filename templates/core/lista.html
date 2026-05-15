@@ -119,9 +119,6 @@
                                     <i class="bi bi-trash"></i>
                                 </button>
                                 {% elif model_name == 'AcademicPeriod' %}
-                                <a href="{% url 'sistema:editar_Periodo' obj.pk %}" class="btn btn-sm btn-outline-warning-custom" title="Editar">
-                                    <i class="bi bi-pencil"></i>
-                                </a>
                                 <button type="button" class="btn btn-sm btn-outline-danger-custom" onclick="eliminarRegistro('{% url 'sistema:eliminar_Periodo' obj.pk %}', '{{ obj.name }}')">
                                     <i class="bi bi-trash"></i>
                                 </button>
