@@ -365,12 +365,44 @@ class PresupuestoListView(JefeRRHHRequiredMixin, ListView):
     paginate_by = 25
     ordering = ['-academic_period', '-month']
 
+    MESES_ES = [
+        (1, 'Enero'), (2, 'Febrero'), (3, 'Marzo'), (4, 'Abril'),
+        (5, 'Mayo'), (6, 'Junio'), (7, 'Julio'), (8, 'Agosto'),
+        (9, 'Septiembre'), (10, 'Octubre'), (11, 'Noviembre'), (12, 'Diciembre'),
+    ]
+
+    def get_queryset(self):
+        qs = super().get_queryset().select_related('academic_period')
+        periodo_id = self.request.GET.get('periodo') or ''
+        año = self.request.GET.get('año') or ''
+        mes = self.request.GET.get('mes') or ''
+
+        if periodo_id.isdigit():
+            qs = qs.filter(academic_period_id=int(periodo_id))
+        if año.isdigit():
+            qs = qs.filter(month__year=int(año))
+        if mes.isdigit() and 1 <= int(mes) <= 12:
+            qs = qs.filter(month__month=int(mes))
+        return qs
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        años_disponibles = sorted(
+            {d.year for d in PresupuestoMensual.objects.dates('month', 'year')},
+            reverse=True,
+        )
         context.update({
-            'titulo': 'Presupuestos Mensuales', 'icono': 'bi-currency-dollar', 'model_name': 'PresupuestoMensual',
-            'export_url': '/export/PresupuestoMensual/', 'agregar_url': '/presupuestos/agregar/',
-            'campos': ['academic_period', 'mes', 'presupuesto_asignadoFSP', 'presupuesto_ejecutadoFSE']
+            'titulo': 'Presupuestos Mensuales',
+            'icono': 'bi-currency-dollar',
+            'model_name': 'PresupuestoMensual',
+            'export_url': '/export/PresupuestoMensual/',
+            'campos': ['academic_period', 'mes', 'presupuesto_asignadoFSP', 'presupuesto_ejecutadoFSE'],
+            'periodos_disponibles': AcademicPeriod.objects.order_by('-start_date'),
+            'años_disponibles': años_disponibles,
+            'meses_disponibles': self.MESES_ES,
+            'filtro_periodo': self.request.GET.get('periodo', ''),
+            'filtro_año': self.request.GET.get('año', ''),
+            'filtro_mes': self.request.GET.get('mes', ''),
         })
         return context
 

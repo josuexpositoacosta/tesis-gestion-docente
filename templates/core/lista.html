@@ -30,6 +30,46 @@
             </div>
         </div>
         <div class="card-body">
+            {% if model_name == 'PresupuestoMensual' %}
+            <form method="get" class="row g-2 align-items-end mb-3">
+                <div class="col-md-4">
+                    <label class="form-label mb-1">Período Académico</label>
+                    <select name="periodo" class="form-select form-select-sm">
+                        <option value="">Todos los períodos</option>
+                        {% for p in periodos_disponibles %}
+                        <option value="{{ p.id }}" {% if filtro_periodo == p.id|stringformat:"s" %}selected{% endif %}>{{ p.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label mb-1">Año</label>
+                    <select name="año" class="form-select form-select-sm">
+                        <option value="">Todos los años</option>
+                        {% for a in años_disponibles %}
+                        <option value="{{ a }}" {% if filtro_año == a|stringformat:"s" %}selected{% endif %}>{{ a }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label mb-1">Mes</label>
+                    <select name="mes" class="form-select form-select-sm">
+                        <option value="">Todos los meses</option>
+                        {% for num, nombre in meses_disponibles %}
+                        <option value="{{ num }}" {% if filtro_mes == num|stringformat:"s" %}selected{% endif %}>{{ nombre }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary btn-sm w-100">
+                        <i class="bi bi-funnel me-1"></i>Filtrar
+                    </button>
+                    <a href="{% url 'sistema:presupuestos' %}" class="btn btn-outline-secondary btn-sm" title="Limpiar filtros">
+                        <i class="bi bi-x-lg"></i>
+                    </a>
+                </div>
+            </form>
+            {% endif %}
+
             <div class="table-responsive">
                 <table class="table-custom" id="tabla-datos">
                     <thead>
@@ -157,11 +197,21 @@
                 <nav>
                     <ul class="pagination pagination-sm mb-0">
                         {% if page_obj.has_previous %}
-                        <li class="page-item"><a class="page-link" href="?page=1">«</a></li>
+                        <li class="page-item"><a class="page-link" href="?page=1" title="Primera">«</a></li>
+                        <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}" title="Anterior">‹</a></li>
+                        {% else %}
+                        <li class="page-item disabled"><span class="page-link">«</span></li>
+                        <li class="page-item disabled"><span class="page-link">‹</span></li>
                         {% endif %}
+
                         <li class="page-item active"><span class="page-link">{{ page_obj.number }}</span></li>
+
                         {% if page_obj.has_next %}
-                        <li class="page-item"><a class="page-link" href="?page={{ page_obj.paginator.num_pages }}">»</a></li>
+                        <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}" title="Siguiente">›</a></li>
+                        <li class="page-item"><a class="page-link" href="?page={{ page_obj.paginator.num_pages }}" title="Última">»</a></li>
+                        {% else %}
+                        <li class="page-item disabled"><span class="page-link">›</span></li>
+                        <li class="page-item disabled"><span class="page-link">»</span></li>
                         {% endif %}
                     </ul>
                 </nav>
