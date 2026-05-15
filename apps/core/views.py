@@ -3,7 +3,9 @@ from django.views.generic import ListView, TemplateView, CreateView, UpdateView,
 from django.urls import reverse_lazy
 from django.http import HttpResponse
 from django.contrib import messages
+from django.db import transaction
 from datetime import datetime
+from decimal import Decimal, InvalidOperation
 import calendar
 import pandas as pd
 
@@ -427,21 +429,140 @@ class PresupuestoCreateView(JefeRRHHRequiredMixin, CreateView):
 
 class PresupuestoUpdateView(JefeRRHHRequiredMixin, UpdateView):
     model = PresupuestoMensual
-    fields = ['academic_period', 'month', 'presupuesto_asignadoFSP', 'presupuesto_ejecutadoFSE']
+    # academic_period y month se excluyen a propósito: el usuario no puede
+    # cambiarlos al editar (es un editar, no un crear).
+    fields = ['presupuesto_asignadoFSP', 'presupuesto_ejecutadoFSE']
     template_name = 'core/form_edit.html'
     success_url = reverse_lazy('sistema:presupuestos')
-    
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['titulo'] = 'Editar Presupuesto Mensual'
-        context['model_name'] = 'PresupuestoMensual'
-        context['periodos'] = AcademicPeriod.objects.all()
-        context['obj'] = self.object
+        otros_meses = (
+            PresupuestoMensual.objects
+            .filter(academic_period=self.object.academic_period)
+            .exclude(pk=self.object.pk)
+            .order_by('month')
+        )
+        context.update({
+            'titulo': 'Editar Presupuesto Mensual',
+            'model_name': 'PresupuestoMensual',
+            'obj': self.object,
+            'meses_compensables': otros_meses,
+        })
+        # Si venimos de un POST con error, conservar los valores que el usuario
+        # acababa de introducir (el form de Django no los preserva bien en este flujo).
+        if self.request.method == 'POST':
+            context['valor_fsp_post'] = self.request.POST.get('presupuesto_asignadoFSP') or None
+            context['valor_fse_post'] = self.request.POST.get('presupuesto_ejecutadoFSE') or None
+            context['mes_compensador_post'] = self.request.POST.get('mes_compensador') or None
         return context
-    
+
+    def _parse_decimal(self, raw):
+        try:
+            return Decimal(str(raw).strip())
+        except (InvalidOperation, AttributeError, TypeError):
+            return None
+
+    def post(self, request, *args, **kwargs):
+        self.object = self.get_object()
+        fsp_anterior = self.object.presupuesto_asignadoFSP
+
+        fsp_nuevo = self._parse_decimal(request.POST.get('presupuesto_asignadoFSP'))
+        fse_nuevo = self._parse_decimal(request.POST.get('presupuesto_ejecutadoFSE'))
+
+        if fsp_nuevo is None or fse_nuevo is None:
+            messages.error(request, 'Los valores de presupuesto deben ser numéricos.')
+            return self.render_to_response(self.get_context_data())
+
+        fsp_nuevo = fsp_nuevo.quantize(Decimal('0.01'))
+        fse_nuevo = fse_nuevo.quantize(Decimal('0.01'))
+        delta = fsp_nuevo - fsp_anterior
+
+        # Caso simple: el FSP no cambió → flujo normal de UpdateView.
+        if delta == 0:
+            return super().post(request, *args, **kwargs)
+
+        # FSP cambió → requiere compensación en otro mes del mismo período.
+        mes_comp_id = (request.POST.get('mes_compensador') or '').strip()
+        if not mes_comp_id.isdigit():
+            messages.error(
+                request,
+                'El FSP cambió: debes seleccionar un mes compensador para mantener '
+                'el presupuesto total del período intacto.'
+            )
+            return self.render_to_response(self.get_context_data())
+
+        try:
+            compensador = PresupuestoMensual.objects.get(
+                pk=int(mes_comp_id),
+                academic_period=self.object.academic_period,
+            )
+        except PresupuestoMensual.DoesNotExist:
+            messages.error(
+                request,
+                'El mes compensador no pertenece a este período académico.'
+            )
+            return self.render_to_response(self.get_context_data())
+
+        if compensador.pk == self.object.pk:
+            messages.error(request, 'El mes compensador debe ser distinto al mes editado.')
+            return self.render_to_response(self.get_context_data())
+
+        fsp_comp_nuevo = (compensador.presupuesto_asignadoFSP - delta).quantize(Decimal('0.01'))
+
+        if fsp_comp_nuevo < 0:
+            messages.error(
+                request,
+                f'No se puede aplicar la transferencia: el FSP del mes compensador '
+                f'quedaría negativo (${fsp_comp_nuevo:,.2f}). Reduce el cambio o elige otro mes.'
+            )
+            return self.render_to_response(self.get_context_data())
+
+        if fsp_comp_nuevo < compensador.presupuesto_ejecutadoFSE:
+            messages.error(
+                request,
+                f'No se puede aplicar la transferencia: el mes compensador '
+                f'"{compensador.month.strftime("%B %Y").capitalize()}" tiene un FSE '
+                f'de ${compensador.presupuesto_ejecutadoFSE:,.2f} y su FSP quedaría '
+                f'en ${fsp_comp_nuevo:,.2f} (rompería la regla FSE ≤ FSP). '
+                f'Elige otro mes con más holgura.'
+            )
+            return self.render_to_response(self.get_context_data())
+
+        # Aplicar ambos cambios en una transacción atómica.
+        # Usamos save() (no update()) para que se ejecuten las validaciones del modelo
+        # (FSE ≤ FSP por mes y Σ(FSE) ≤ presupuesto_total a nivel agregado).
+        try:
+            with transaction.atomic():
+                self.object.presupuesto_asignadoFSP = fsp_nuevo
+                self.object.presupuesto_ejecutadoFSE = fse_nuevo
+                self.object.save()
+
+                compensador.presupuesto_asignadoFSP = fsp_comp_nuevo
+                compensador.save()
+        except Exception as e:
+            messages.error(request, f'No se pudo guardar la transferencia: {e}')
+            return self.render_to_response(self.get_context_data())
+
+        signo = '+' if delta > 0 else '−'
+        messages.success(
+            request,
+            f'Transferencia aplicada: {signo}${abs(delta):,.2f} del mes '
+            f'"{compensador.month.strftime("%B %Y").capitalize()}" hacia '
+            f'"{self.object.month.strftime("%B %Y").capitalize()}".'
+        )
+        return redirect(self.success_url)
+
     def form_valid(self, form):
         messages.success(self.request, 'Presupuesto actualizado exitosamente')
         return super().form_valid(form)
+
+    def form_invalid(self, form):
+        messages.error(
+            self.request,
+            'No se pudo actualizar el presupuesto. Revisa los errores resaltados.'
+        )
+        return super().form_invalid(form)
 
 
 class PresupuestoDeleteView(JefeRRHHRequiredMixin, DeleteView):

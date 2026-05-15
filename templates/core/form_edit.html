@@ -1,4 +1,5 @@
 {% extends "base/theme.html" %}
+{% load l10n %}
 
 {% block content %}
 <div class="page-header fade-in">
@@ -144,30 +145,73 @@
                 </div>
             </div>
             {% elif model_name == 'PresupuestoMensual' %}
+            <div class="alert alert-info" role="alert">
+                <i class="bi bi-info-circle me-1"></i>
+                <strong>Editando presupuesto mensual.</strong> El período y el mes no se pueden cambiar.
+                Si modificas el <strong>FSP</strong> (Asignado), debes elegir otro mes del mismo período
+                para compensar el cambio: el presupuesto total del período no puede variar.
+            </div>
             <div class="row">
                 <div class="col-md-6 mb-3">
-                    <label class="form-label">Período Académico *</label>
-                    <select name="academic_period" class="form-select" required>
-                        {% for periodo in periodos %}
-                        <option value="{{ periodo.id }}" {% if obj.academic_period.id == periodo.id %}selected{% endif %}>
-                            {{ periodo.name }}
-                        </option>
-                        {% endfor %}
-                    </select>
+                    <label class="form-label">Período Académico</label>
+                    <div class="form-control bg-light text-muted">{{ obj.academic_period.name }}</div>
                 </div>
                 <div class="col-md-6 mb-3">
-                    <label class="form-label">Mes *</label>
-                    <input type="month" name="month" class="form-control" value="{{ obj.month|date:'Y-m' }}" required>
+                    <label class="form-label">Mes</label>
+                    <div class="form-control bg-light text-muted">{{ obj.month|date:"F Y"|capfirst }}</div>
                 </div>
             </div>
             <div class="row">
                 <div class="col-md-6 mb-3">
                     <label class="form-label">Presupuesto Asignado (FSP) *</label>
-                    <input type="number" name="presupuesto_asignadoFSP" class="form-control" step="0.01" value="{{ obj.presupuesto_asignadoFSP }}" required>
+                    <input type="number"
+                           name="presupuesto_asignadoFSP"
+                           id="input-fsp"
+                           class="form-control"
+                           step="0.01"
+                           min="0"
+                           data-inicial="{{ obj.presupuesto_asignadoFSP|unlocalize }}"
+                           value="{% if valor_fsp_post %}{{ valor_fsp_post }}{% else %}{{ obj.presupuesto_asignadoFSP|unlocalize }}{% endif %}"
+                           required>
+                    <small class="text-muted">Si cambias este valor, debes elegir un mes compensador abajo.</small>
                 </div>
                 <div class="col-md-6 mb-3">
                     <label class="form-label">Presupuesto Ejecutado (FSE) *</label>
-                    <input type="number" name="presupuesto_ejecutadoFSE" class="form-control" step="0.01" value="{{ obj.presupuesto_ejecutadoFSE }}" required>
+                    <input type="number"
+                           name="presupuesto_ejecutadoFSE"
+                           class="form-control"
+                           step="0.01"
+                           min="0"
+                           value="{% if valor_fse_post %}{{ valor_fse_post }}{% else %}{{ obj.presupuesto_ejecutadoFSE|unlocalize }}{% endif %}"
+                           required>
+                    <small class="text-muted">Debe ser ≤ al FSP de este mes.</small>
+                </div>
+            </div>
+
+            <div class="alert alert-warning mt-2" id="bloque-compensacion" style="display: none;">
+                <i class="bi bi-arrow-left-right me-1"></i>
+                <strong>Transferencia entre meses</strong>
+                <div class="mt-2">
+                    <span class="badge bg-light text-dark fs-6">
+                        Cambio detectado: <strong id="delta-fsp">$0.00</strong>
+                    </span>
+                </div>
+                <div class="mt-3">
+                    <label class="form-label mb-1">Mes compensador *</label>
+                    <select name="mes_compensador" class="form-select" id="select-compensador">
+                        <option value="">-- Seleccionar mes --</option>
+                        {% for m in meses_compensables %}
+                        <option value="{{ m.id }}"
+                                data-fsp="{{ m.presupuesto_asignadoFSP|unlocalize }}"
+                                data-fse="{{ m.presupuesto_ejecutadoFSE|unlocalize }}"
+                                {% if mes_compensador_post == m.id|stringformat:"s" %}selected{% endif %}>
+                            {{ m.month|date:"F Y"|capfirst }} — FSP actual: ${{ m.presupuesto_asignadoFSP }}, FSE: ${{ m.presupuesto_ejecutadoFSE }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                    <small class="text-muted">
+                        Si subes el FSP de este mes, se restará la misma cantidad al mes elegido (y viceversa).
+                    </small>
                 </div>
             </div>
             {% endif %}
@@ -199,4 +243,60 @@
     });
 })();
 </script>
+
+{% if model_name == 'PresupuestoMensual' %}
+<script>
+(function() {
+    'use strict';
+    var inputFsp = document.getElementById('input-fsp');
+    var bloque = document.getElementById('bloque-compensacion');
+    var deltaSpan = document.getElementById('delta-fsp');
+    var selectComp = document.getElementById('select-compensador');
+    if (!inputFsp || !bloque || !deltaSpan || !selectComp) return;
+
+    var fspInicial = parseFloat(inputFsp.dataset.inicial) || 0;
+
+    function fmt(n) {
+        var sign = n > 0 ? '+' : (n < 0 ? '−' : '');
+        return sign + '$' + Math.abs(n).toFixed(2);
+    }
+
+    function actualizar() {
+        var nuevo = parseFloat(inputFsp.value);
+        if (isNaN(nuevo)) nuevo = fspInicial;
+        var delta = Math.round((nuevo - fspInicial) * 100) / 100;
+
+        if (delta === 0) {
+            bloque.style.display = 'none';
+            selectComp.removeAttribute('required');
+            deltaSpan.textContent = '$0.00';
+            deltaSpan.style.color = '';
+            return;
+        }
+
+        bloque.style.display = '';
+        selectComp.setAttribute('required', 'required');
+        deltaSpan.textContent = fmt(delta);
+        deltaSpan.style.color = delta > 0 ? '#198754' : '#dc3545';
+
+        // Marcar opciones del compensador que romperían FSP ≥ FSE o ≥ 0.
+        Array.prototype.forEach.call(selectComp.options, function(opt) {
+            if (!opt.value) return;
+            var fspComp = parseFloat(opt.dataset.fsp);
+            var fseComp = parseFloat(opt.dataset.fse);
+            var fspCompNuevo = Math.round((fspComp - delta) * 100) / 100;
+            var invalido = fspCompNuevo < 0 || fspCompNuevo < fseComp;
+            opt.disabled = invalido;
+            opt.style.color = invalido ? '#999' : '';
+            var base = opt.textContent.split(' → ')[0];
+            opt.textContent = base + ' → quedaría en $' + fspCompNuevo.toFixed(2)
+                + (invalido ? ' ✗' : '');
+        });
+    }
+
+    inputFsp.addEventListener('input', actualizar);
+    actualizar();
+})();
+</script>
+{% endif %}
 {% endblock %}

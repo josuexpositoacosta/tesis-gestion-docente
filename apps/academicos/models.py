@@ -182,18 +182,33 @@ class AcademicPeriod(models.Model):
         # Al editar un período NO se modifican automáticamente los presupuestos mensuales.
         super().save(*args, **kwargs)
 
+    @staticmethod
+    def _calcular_fse_inicial():
+        """Suma de salarios base de todos los empleados activos.
+
+        Se usa como valor inicial de presupuesto_ejecutadoFSE en cada mes
+        al crear un período, representando el coste fijo de nómina.
+        """
+        from django.db.models import Sum
+        from apps.empleados.models import Empleado
+        agg = Empleado.objects.filter(es_activo=True).aggregate(
+            total=Sum('rol_trabajo__salario_base')
+        )
+        total = agg['total'] or Decimal('0.00')
+        return total.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+
     def crear_presupuestos_mensuales(self):
         """
         Crea los presupuestos mensuales para el período.
-        
+
         Si cantidad_meses_manual está especificado, crea exactamente esa cantidad
         de presupuestos mensuales consecutivos desde la fecha de inicio.
-        
+
         Sino, usa todos los meses entre fecha inicio y fecha fin.
         """
         # Determinar cuántos meses crear
         cantidad = self.cantidad_meses()
-        
+
         # Generar lista de meses
         if self.cantidad_meses_manual is not None:
             # Modo manual: crear N meses consecutivos desde fecha inicio
@@ -209,21 +224,39 @@ class AcademicPeriod(models.Model):
         else:
             # Modo automático: todos los meses entre fechas
             meses = self.get_meses_en_periodo()
-        
+
         # Calcular el presupuesto por mes redondeado a 2 decimales
         presupuesto_por_mes = (self.presupuesto_total / Decimal(cantidad)).quantize(
             Decimal('0.01'), rounding=ROUND_HALF_UP
         )
-        
+
         # Ajustar el último mes para que la suma total sea exacta
         presupuestos = [presupuesto_por_mes] * cantidad
         total_calculado = sum(presupuestos)
-        
+
         # Si hay diferencia por redondeo, ajustar el último mes
         if total_calculado != self.presupuesto_total:
             diferencia = self.presupuesto_total - total_calculado
             presupuestos[-1] = presupuestos[-1] + diferencia
-        
+
+        # FSE inicial = suma de salarios base de empleados activos.
+        # Si no hay empleados, queda en 0 (comportamiento original).
+        fse_inicial = self._calcular_fse_inicial()
+
+        # Salvaguarda: bulk_create salta save() y por tanto la validación
+        # FSE <= FSP. Verificamos aquí antes de insertar para no dejar
+        # registros incoherentes en la BD.
+        if fse_inicial > min(presupuestos):
+            raise ValidationError({
+                'presupuesto_total': (
+                    f'El presupuesto total (${self.presupuesto_total:,.2f}) es insuficiente '
+                    f'para cubrir la nómina mensual (${fse_inicial:,.2f}/mes en salarios base). '
+                    f'Con la distribución actual cada mes recibe ${min(presupuestos):,.2f}, '
+                    f'menos que el coste de nómina. Aumenta el presupuesto total o reduce la '
+                    f'cantidad de meses.'
+                )
+            })
+
         # Crear todos los presupuestos mensuales de una vez (bulk para eficiencia).
         # ignore_conflicts=True es seguro: la constraint unique_presupuesto_por_mes
         # impide duplicados si por alguna razón se llamara dos veces.
@@ -232,7 +265,7 @@ class AcademicPeriod(models.Model):
                 academic_period=self,
                 month=mes,
                 presupuesto_asignadoFSP=presupuestos[i],
-                presupuesto_ejecutadoFSE=Decimal('0.00'),
+                presupuesto_ejecutadoFSE=fse_inicial,
             )
             for i, mes in enumerate(meses)
         ]
