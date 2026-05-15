@@ -1,0 +1,197 @@
+{% extends "base/theme.html" %}
+{% block content_class %}col-12{% endblock %}
+
+{% block content %}
+    <div class="page-header fade-in">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h2><i class="bi bi-speedometer2 me-2"></i>Dashboard</h2>
+                <p class="mb-0 opacity-75">Resumen del Sistema de Gestión Docente</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="row fade-in">
+        <div class="col-md-3">
+            <div class="card-custom">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="bg-primary bg-opacity-10 p-3 rounded-3 me-3">
+                            <i class="bi bi-people text-primary fs-4"></i>
+                        </div>
+                        <div>
+                            <p class="text-muted mb-0">Empleados</p>
+                            <h3 class="mb-0">{{ total_empleados }}</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card-custom">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="bg-success bg-opacity-10 p-3 rounded-3 me-3">
+                            <i class="bi bi-briefcase text-success fs-4"></i>
+                        </div>
+                        <div>
+                            <p class="text-muted mb-0">Roles</p>
+                            <h3 class="mb-0">{{ total_roles }}</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card-custom">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="bg-warning bg-opacity-10 p-3 rounded-3 me-3">
+                            <i class="bi bi-building text-warning fs-4"></i>
+                        </div>
+                        <div>
+                            <p class="text-muted mb-0">Áreas</p>
+                            <h3 class="mb-0">{{ total_areas }}</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card-custom">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="bg-info bg-opacity-10 p-3 rounded-3 me-3">
+                            <i class="bi bi-currency-dollar text-info fs-4"></i>
+                        </div>
+                        <div>
+                            <p class="text-muted mb-0">Presupuesto</p>
+                            <h3 class="mb-0">{{ presupuesto_total }}</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats Row 2 -->
+    <div class="row mt-4 fade-in">
+        <div class="col-md-3">
+            <div class="card-custom">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="bg-danger bg-opacity-10 p-3 rounded-3 me-3">
+                            <i class="bi bi-clock-history text-danger fs-4"></i>
+                        </div>
+                        <div>
+                            <p class="text-muted mb-0">Sobrecargas</p>
+                            <h3 class="mb-0">{{ total_sobrecargas }}</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card-custom">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="bg-purple bg-opacity-10 p-3 rounded-3 me-3" style="background: rgba(128, 0, 128, 0.1);">
+                            <i class="bi bi-star text-purple fs-4" style="color: #7c3aed;"></i>
+                        </div>
+                        <div>
+                            <p class="text-muted mb-0">Sobresfuerzos</p>
+                            <h3 class="mb-0">{{ total_sobresfuerzos }}</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card-custom">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="bg-info bg-opacity-10 p-3 rounded-3 me-3">
+                            <i class="bi bi-calendar text-info fs-4"></i>
+                        </div>
+                        <div>
+                            <p class="text-muted mb-0">Períodos</p>
+                            <h3 class="mb-0">{{ total_periodos }}</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card-custom">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="bg-dark bg-opacity-10 p-3 rounded-3 me-3" style="background: rgba(33, 37, 41, 0.1);">
+                            <i class="bi bi-cash-stack text-dark fs-4"></i>
+                        </div>
+                        <div>
+                            <p class="text-muted mb-0">Presupuestos</p>
+                            <h3 class="mb-0">{{ total_presupuestos }}</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="row mt-4">
+        <div class="col-12 fade-in">
+            <div class="card-custom">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-grid me-2"></i>Acceso Rápido</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-2">
+                            <a href="{% url 'sistema:empleados' %}" class="btn btn-primary-custom w-100 py-3">
+                                <i class="bi bi-people fs-3 d-block mb-2"></i>
+                                Empleados
+                            </a>
+                        </div>
+                        <div class="col-md-2">
+                            <a href="{% url 'sistema:roles' %}" class="btn btn-outline-custom w-100 py-3">
+                                <i class="bi bi-briefcase fs-3 d-block mb-2"></i>
+                                Roles
+                            </a>
+                        </div>
+                        <div class="col-md-2">
+                            <a href="{% url 'sistema:areas' %}" class="btn btn-outline-custom w-100 py-3">
+                                <i class="bi bi-building fs-3 d-block mb-2"></i>
+                                Áreas
+                            </a>
+                        </div>
+                        <div class="col-md-2">
+                            <a href="{% url 'sistema:periodos' %}" class="btn btn-outline-custom w-100 py-3">
+                                <i class="bi bi-calendar fs-3 d-block mb-2"></i>
+                                Períodos
+                            </a>
+                        </div>
+                        <div class="col-md-2">
+                            <a href="{% url 'sistema:sobrecargas' %}" class="btn btn-outline-custom w-100 py-3">
+                                <i class="bi bi-clock-history fs-3 d-block mb-2"></i>
+                                Sobrecargas
+                            </a>
+                        </div>
+                        <div class="col-md-2">
+                            <a href="{% url 'sistema:sobresfuerzos' %}" class="btn btn-outline-custom w-100 py-3">
+                                <i class="bi bi-star fs-3 d-block mb-2"></i>
+                                Sobresfuerzos
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        .bg-opacity-10 { background-color: rgba(255, 255, 255, 0.1); }
+        .btn { height: 100%; min-height: 80px; }
+    </style>
+{% endblock %}

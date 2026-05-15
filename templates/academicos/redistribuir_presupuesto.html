@@ -1,0 +1,239 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}Redistribuir Presupuesto - {{ periodo.name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .redistribucion-form {
+        max-width: 1200px;
+        margin: 0 auto;
+    }
+    .presupuesto-item {
+        border-bottom: 1px solid #dee2e6;
+        padding: 15px 0;
+    }
+    .presupuesto-item:last-child {
+        border-bottom: none;
+    }
+    .mes-nombre {
+        font-weight: 600;
+        color: #495057;
+    }
+    .input-presupuesto {
+        width: 200px;
+        font-size: 1.1rem;
+        font-weight: bold;
+    }
+    .total-display {
+        font-size: 1.5rem;
+        font-weight: bold;
+        padding: 20px;
+        border-radius: 8px;
+        margin: 20px 0;
+    }
+    .total-correcto {
+        background-color: #d4edda;
+        color: #155724;
+        border: 2px solid #28a745;
+    }
+    .total-incorrecto {
+        background-color: #f8d7da;
+        color: #721c24;
+        border: 2px solid #dc3545;
+    }
+    .btn-redistribuir {
+        font-size: 1.2rem;
+        padding: 12px 30px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="redistribucion-form">
+    <div class="card">
+        <div class="card-header bg-primary text-white">
+            <h3 class="mb-0">
+                <i class="fas fa-exchange-alt"></i> 
+                Redistribuir Presupuesto Mensual
+            </h3>
+        </div>
+        
+        <div class="card-body">
+            <div class="alert alert-info">
+                <h5><i class="fas fa-info-circle"></i> Información del Período</h5>
+                <p class="mb-1"><strong>Nombre:</strong> {{ periodo.name }}</p>
+                <p class="mb-1"><strong>Período:</strong> {{ periodo.start_date|date:"F Y"|capfirst }} - {{ periodo.end_date|date:"F Y"|capfirst }}</p>
+                <p class="mb-0"><strong>Presupuesto Total Anual:</strong> ${{ periodo.presupuesto_total|floatformat:2 }}</p>
+            </div>
+            
+            <div class="mb-3">
+                <a href="{% url 'admin:academicos_academicperiod_change' periodo.pk %}" 
+                   class="btn btn-secondary">
+                    <i class="fas fa-arrow-left"></i> Volver
+                </a>
+                <a href="{% url 'academicos:historial_redistribucion' periodo.pk %}" 
+                   class="btn btn-info">
+                    <i class="fas fa-history"></i> Ver Historial
+                </a>
+                <a href="{% url 'academicos:visualizacion_presupuesto' periodo.pk %}" 
+                   class="btn btn-purple" style="background-color: #6f42c1; color: white;">
+                    <i class="fas fa-chart-bar"></i> Ver Gráficos
+                </a>
+                <a href="{% url 'academicos:export_redistribucion_excel' periodo.pk %}" 
+                   class="btn btn-warning">
+                    <i class="fas fa-file-excel"></i> Exportar Excel
+                </a>
+            </div>
+            
+            <div class="alert alert-warning">
+                <h5><i class="fas fa-exclamation-triangle"></i> Reglas de Validación</h5>
+                <ul class="mb-0">
+                    <li>La <strong>suma de todos los meses</strong> DEBE ser exactamente <strong>${{ presupuesto_total|floatformat:2 }}</strong></li>
+                    <li>No se permite "dinero en el aire" (diferencia entre suma y total)</li>
+                    <li>Los valores no pueden ser negativos</li>
+                    <li>Los cambios se aplicarán a TODOS los meses simultáneamente (transacción atómica)</li>
+                </ul>
+            </div>
+            
+            <form method="post" id="redistribucionForm">
+                {% csrf_token %}
+                
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead class="thead-light">
+                            <tr>
+                                <th width="40%">Mes</th>
+                                <th width="30%">Presupuesto Asignado Actual</th>
+                                <th width="30%">Nuevo Presupuesto</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for pm in presupuestos %}
+                            <tr class="presupuesto-item">
+                                <td class="mes-nombre">
+                                    <i class="far fa-calendar"></i>
+                                    {{ pm.month|date:"F Y" }}
+                                </td>
+                                <td>
+                                    <span class="badge badge-secondary" style="font-size: 1rem;">
+                                        ${{ pm.presupuesto_asignadoFSP|floatformat:2 }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="input-group">
+                                        <div class="input-group-prepend">
+                                            <span class="input-group-text">$</span>
+                                        </div>
+                                        <input 
+                                            type="number" 
+                                            step="0.01" 
+                                            min="0" 
+                                            name="presupuesto_{{ pm.id }}" 
+                                            value="{{ pm.presupuesto_asignadoFSP }}"
+                                            class="form-control input-presupuesto presupuesto-input"
+                                            data-original="{{ pm.presupuesto_asignadoFSP }}"
+                                            required
+                                        >
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div class="total-display" id="totalDisplay">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <strong>Suma Actual:</strong>
+                            <span id="sumaActual">$0.00</span>
+                        </div>
+                        <div class="col-md-6">
+                            <strong>Presupuesto Total:</strong>
+                            <span>${{ presupuesto_total|floatformat:2 }}</span>
+                        </div>
+                    </div>
+                    <div class="row mt-2">
+                        <div class="col-md-12">
+                            <strong>Diferencia:</strong>
+                            <span id="diferencia">$0.00</span>
+                            <span id="statusIcon"></span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="text-center mt-4">
+                    <a href="{% url 'admin:academicos_academicperiod_change' periodo.pk %}" 
+                       class="btn btn-secondary btn-lg">
+                        <i class="fas fa-times"></i> Cancelar
+                    </a>
+                    <button type="submit" class="btn btn-success btn-lg btn-redistribuir" id="btnGuardar">
+                        <i class="fas fa-save"></i> Guardar Redistribución
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    const presupuestoTotal = parseFloat("{{ presupuesto_total }}");
+    const $inputs = $('.presupuesto-input');
+    const $totalDisplay = $('#totalDisplay');
+    const $sumaActual = $('#sumaActual');
+    const $diferencia = $('#diferencia');
+    const $statusIcon = $('#statusIcon');
+    const $btnGuardar = $('#btnGuardar');
+    
+    // Función para calcular y actualizar el total
+    function actualizarTotal() {
+        let suma = 0;
+        
+        $inputs.each(function() {
+            const valor = parseFloat($(this).val()) || 0;
+            suma += valor;
+        });
+        
+        const dif = suma - presupuestoTotal;
+        const esValido = Math.abs(dif) < 0.01; // Tolerancia de 1 centavo
+        
+        // Actualizar displays
+        $sumaActual.text('$' + suma.toFixed(2));
+        $diferencia.text('$' + Math.abs(dif).toFixed(2));
+        
+        // Actualizar estilos
+        if (esValido) {
+            $totalDisplay.removeClass('total-incorrecto').addClass('total-correcto');
+            $statusIcon.html('<i class="fas fa-check-circle text-success" style="font-size: 1.5rem;"></i>');
+            $btnGuardar.prop('disabled', false);
+        } else {
+            $totalDisplay.removeClass('total-correcto').addClass('total-incorrecto');
+            $statusIcon.html('<i class="fas fa-exclamation-triangle text-danger" style="font-size: 1.5rem;"></i>');
+            $btnGuardar.prop('disabled', true);
+        }
+    }
+    
+    // Ejecutar al cargar la página
+    actualizarTotal();
+    
+    // Ejecutar al cambiar cualquier input
+    $inputs.on('input', actualizarTotal);
+    
+    // Confirmación antes de enviar
+    $('#redistribucionForm').on('submit', function(e) {
+        const confirmacion = confirm(
+            '¿Está seguro de que desea redistribuir el presupuesto?\n\n' +
+            'Esta acción modificará todos los presupuestos mensuales del período.'
+        );
+        
+        if (!confirmacion) {
+            e.preventDefault();
+        }
+    });
+});
+</script>
+{% endblock %}

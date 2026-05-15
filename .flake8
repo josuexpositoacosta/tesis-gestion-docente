@@ -1,0 +1,3 @@
+[flake8]
+ignore = E501
+max-line-length = 120  # Esto ya no sería tan importante si ignoras E501

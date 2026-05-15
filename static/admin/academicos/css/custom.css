@@ -1,0 +1,115 @@
+/* static/admin/academicos/css/custom.css */
+
+/* Estilos para los botones de acción personalizados */
+.btn-group {
+    display: flex;
+    gap: 8px;
+    margin: 5px 0;
+}
+
+.admin-btn {
+    display: inline-block;
+    padding: 8px 15px;
+    text-decoration: none;
+    border-radius: 4px;
+    font-weight: bold;
+    font-size: 13px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.admin-btn:hover {
+    opacity: 0.9;
+    transform: translateY(-2px);
+    text-decoration: none;
+}
+
+.admin-btn-warning {
+    background: #ffc107;
+    color: #212529;
+    border-color: #ffc107;
+}
+
+.admin-btn-danger {
+    background: #dc3545;
+    color: white;
+    border-color: #dc3545;
+}
+
+/* Estilos para los indicadores de balance */
+.balance-correcto {
+    color: #28a745;
+    font-weight: bold;
+    background: #d4edda;
+    padding: 10px 15px;
+    border-radius: 5px;
+    border: 1px solid #c3e6cb;
+    margin: 10px 0;
+}
+
+.balance-error {
+    color: #dc3545;
+    font-weight: bold;
+    background: #f8d7da;
+    padding: 10px 15px;
+    border-radius: 5px;
+    border: 1px solid #f5c6cb;
+    margin: 10px 0;
+}
+
+/* Resaltar campos FSP */
+.form-row.field-eneroFSP,
+.form-row.field-febreroFSP, 
+.form-row.field-marzoFSP,
+.form-row.field-abrilFSP,
+.form-row.field-mayoFSP,
+.form-row.field-junioFSP,
+.form-row.field-julioFSP,
+.form-row.field-agostoFSP,
+.form-row.field-septiembreFSP,
+.form-row.field-octubreFSP,
+.form-row.field-noviembreFSP,
+.form-row.field-diciembreFSP {
+    background: #f8f9fa;
+    border-left: 4px solid #007bff;
+    padding-left: 15px;
+    margin: 5px 0;
+}
+
+/* Resaltar campos FSE */
+.form-row.field-eneroFSE,
+.form-row.field-febreroFSE,
+.form-row.field-marzoFSE,
+.form-row.field-abrilFSE,
+.form-row.field-mayoFSE,
+.form-row.field-junioFSE,
+.form-row.field-julioFSE,
+.form-row.field-agostoFSE,
+.form-row.field-septiembreFSE,
+.form-row.field-octubreFSE,
+.form-row.field-noviembreFSE,
+.form-row.field-diciembreFSE {
+    background: #fff3cd;
+    border-left: 4px solid #ffc107;
+    padding-left: 15px;
+    margin: 5px 0;
+}
+
+/* Mejorar la visualización de los totales */
+.field-get_total_fsp_display .readonly,
+.field-get_diferencia_display .readonly {
+    font-size: 16px;
+    font-weight: bold;
+    padding: 12px;
+    border-radius: 5px;
+}
+
+/* Estilos para la lista en el admin */
+.column-get_diferencia_display_list {
+    font-weight: bold;
+}
+
+.column-edit_actions {
+    text-align: center;
+}

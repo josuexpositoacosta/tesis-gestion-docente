@@ -1,0 +1,93 @@
+<!-- templates/admin/academicos/reporte_empleados.html -->
+{% extends "admin/base_site.html" %}
+{% load i18n static %}
+
+{% block content %}
+<div id="content-main">
+    <h1>{{ title }}</h1>
+    
+    <div class="module">
+        <div style="background: #e7f3ff; padding: 15px; margin-bottom: 20px; border-left: 4px solid #2196F3;">
+            <strong>📊 Período Académico:</strong> {{ periodo.name }}<br>
+            <strong>📅 Mes:</strong> {{ mes|capfirst }}<br>
+            <strong>💰 Presupuesto:</strong> ${{ periodo.presupuesto_asignado|floatformat:2 }}
+        </div>
+
+        <!-- Resumen estadístico -->
+        <div style="display: flex; justify-content: space-between; margin-bottom: 20px;">
+            <div style="background: #fff3cd; padding: 15px; border-radius: 5px; flex: 1; margin-right: 10px; text-align: center;">
+                <strong>Total Empleados con Sobrecarga</strong><br>
+                <span style="font-size: 24px; font-weight: bold; color: #856404;">{{ total_empleados }}</span>
+            </div>
+            <div style="background: #d4edda; padding: 15px; border-radius: 5px; flex: 1; margin-right: 10px; text-align: center;">
+                <strong>Total Horas Sobrecarga</strong><br>
+                <span style="font-size: 24px; font-weight: bold; color: #155724;">{{ total_horas_sobrecarga|floatformat:2 }} hrs</span>
+            </div>
+            <div style="background: #cce7ff; padding: 15px; border-radius: 5px; flex: 1; text-align: center;">
+                <strong>Total a Pagar</strong><br>
+                <span style="font-size: 24px; font-weight: bold; color: #004085;">${{ total_pago_sobrecarga|floatformat:2 }}</span>
+            </div>
+        </div>
+
+        {% if resultados %}
+        <table style="width: 100%; border-collapse: collapse;">
+            <thead>
+                <tr style="background: #417690; color: white;">
+                    <th style="padding: 10px; border: 1px solid #ddd;">Empleado</th>
+                    <th style="padding: 10px; border: 1px solid #ddd;">ID Expediente</th>
+                    <th style="padding: 10px; border: 1px solid #ddd;">Rol de Trabajo</th>
+                    <th style="padding: 10px; border: 1px solid #ddd;">Horas Trabajadas</th>
+                    <th style="padding: 10px; border: 1px solid #ddd;">Horas Sobrecarga</th>
+                    <th style="padding: 10px; border: 1px solid #ddd;">Tarifa Categoría</th>
+                    <th style="padding: 10px; border: 1px solid #ddd;">Coeficiente</th>
+                    <th style="padding: 10px; border: 1px solid #ddd;">Total a Pagar</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for resultado in resultados %}
+                <tr style="background: {% cycle '#f9f9f9' 'white' %};">
+                    <td style="padding: 8px; border: 1px solid #ddd;">{{ resultado.empleado.nombre_completo }}</td>
+                    <td style="padding: 8px; border: 1px solid #ddd;">{{ resultado.empleado.id_expediente }}</td>
+                    <td style="padding: 8px; border: 1px solid #ddd;">{{ resultado.rol_trabajo }}</td>
+                    <td style="padding: 8px; border: 1px solid #ddd; text-align: center;">{{ resultado.horas_trabajadas|floatformat:2 }}</td>
+                    <td style="padding: 8px; border: 1px solid #ddd; text-align: center; background: #fff3cd;">{{ resultado.horas_sobrecarga|floatformat:2 }}</td>
+                    <td style="padding: 8px; border: 1px solid #ddd; text-align: right;">${{ resultado.tarifa_categoria|floatformat:2 }}</td>
+                    <td style="padding: 8px; border: 1px solid #ddd; text-align: right;">${{ resultado.coeficiente_sobrecarga|floatformat:2 }}</td>
+                    <td style="padding: 8px; border: 1px solid #ddd; text-align: right; font-weight: bold; background: #d4edda;">${{ resultado.total_pagar|floatformat:2 }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr style="background: #f8f9fa; font-weight: bold;">
+                    <td colspan="3" style="padding: 10px; border: 1px solid #ddd; text-align: right;">TOTALES:</td>
+                    <td style="padding: 10px; border: 1px solid #ddd; text-align: center;">
+                        {{ total_empleados }} empleados
+                    </td>
+                    <td style="padding: 10px; border: 1px solid #ddd; text-align: center; background: #ffeaa7;">
+                        {{ total_horas_sobrecarga|floatformat:2 }} hrs
+                    </td>
+                    <td colspan="2" style="padding: 10px; border: 1px solid #ddd; text-align: right;">Total General:</td>
+                    <td style="padding: 10px; border: 1px solid #ddd; text-align: right; background: #a3e4d7; font-size: 16px;">
+                        ${{ total_pago_sobrecarga|floatformat:2 }}
+                    </td>
+                </tr>
+            </tfoot>
+        </table>
+        {% else %}
+        <div style="background: #f8d7da; color: #721c24; padding: 20px; text-align: center; border-radius: 5px;">
+            <h3>⚠️ No hay empleados con sobrecarga</h3>
+            <p>No se encontraron empleados docentes que excedan las {{ periodo.HORAS_BASE_MENSUALES }} horas base mensuales.</p>
+        </div>
+        {% endif %}
+
+        <div style="margin-top: 20px; text-align: center;">
+            <a href="javascript:window.print()" class="button" style="background: #28a745; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; margin: 5px;">
+                🖨️ Imprimir Reporte
+            </a>
+            <a href="{% url 'admin:academicos_academicperiod_changelist' %}" class="button" style="background: #6c757d; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; margin: 5px;">
+                ↩️ Volver al Listado
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

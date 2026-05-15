@@ -1,0 +1,72 @@
+<aside class="main-sidebar sidebar-dark-primary elevation-4">
+  <a href="" class="brand-link">
+    <img src="{{ static('img/logo.png') }}" alt="AdminLTE Logo" class="brand-image img-circle elevation-3" style="opacity: .8;" />
+    <span class="brand-text font-weight-light">BonusPay</span>
+  </a>
+  <div class="sidebar">
+    <div class="user-panel mt-3 pb-3 mb-3 d-flex">
+      <div class="image">
+        <img src="" class="img-circle elevation-2" alt="User Image" />
+      </div>
+      <div class="info">
+        <a href="#" class="d-block">{{ user.first_name }} {{ user.last_name }}</a>
+      </div>
+    </div>
+    <nav class="mt-2">
+      <ul class="nav nav-pills nav-sidebar flex-column" data-widget="treeview" role="menu" data-accordion="false">
+        <li class="nav-header">Administraciones</li>
+        <li class="nav-item">
+          <a href="#" class="nav-link {% if 'area_list' in request.path or 'employed_list' in request.path or 'underpaid_employees_list' in request.path %}active{% endif %}" data-bs-toggle="collapse" aria-expanded="{% if 'area_list' in request.path or 'employed_list' in request.path or 'underpaid_employees_list' in request.path %}true{% else %}false{% endif %}">
+            <i class="nav-icon bi bi-gear"></i>
+            <p>
+              Configuraciones
+              <i class="bi bi-chevron-left right"></i>
+            </p>
+          </a>
+          <ul class="nav nav-treeview collapse {% if 'area_list' in request.path or 'employed_list' in request.path or 'underpaid_employees_list' in request.path %}show{% endif %}" data-parent="#">
+            <li class="nav-item">
+              <a href="{{ url('employed_list') }}" class="nav-link {% if 'employed_list' in request.path %}active{% endif %}">
+                <i class="nav-icon bi bi-people"></i>
+                <p>Empleados</p>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a href="{{ url('area_list') }}" class="nav-link {% if 'area_list' in request.path %}active{% endif %}">
+                <i class="nav-icon bi bi-building"></i>
+                <p>Unidades Organizativas</p>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a href="{{ url('underpaid_employees_list') }}" class="nav-link {% if 'underpaid_employees_list' in request.path %}active{% endif %}">
+                <i class="nav-icon bi bi-person-dash"></i>
+                <p>Empleados Baja</p>
+              </a>
+            </li>
+          </ul>
+        </li>
+      </ul>
+    </nav>
+  </div>
+</aside>
+
+<style>
+  .nav-link {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .nav-link.active {
+    background-color: rgba(255,255,255,0.15) !important;
+    color: #fff !important;
+  }
+
+  .nav-treeview li.active > a {
+    background-color: rgba(255,255,255,0.1) !important;
+    color: #fff !important;
+  }
+
+  .nav-icon {
+    font-size: 1.1rem;
+  }
+</style>

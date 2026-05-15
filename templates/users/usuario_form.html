@@ -1,0 +1,126 @@
+{% extends "base/theme.html" %}
+
+{% block content %}
+<div class="page-header fade-in">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h2><i class="bi bi-person-plus me-2"></i>{{ titulo }}</h2>
+            <p class="mb-0 opacity-75">{% if es_edicion %}Modificar usuario{% else %}Registrar nuevo usuario{% endif %}</p>
+        </div>
+        <a href="{% url 'sistema:usuarios' %}" class="btn btn-outline-light">
+            <i class="bi bi-arrow-left me-1"></i> Volver
+        </a>
+    </div>
+</div>
+
+<div class="card-custom fade-in">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="bi bi-person-plus me-2"></i>Datos del Usuario</h5>
+    </div>
+    <div class="card-body">
+        <form method="post" class="needs-validation" novalidate>
+            {% csrf_token %}
+            
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Nombre de Usuario *</label>
+                    <input type="text" name="username" class="form-control" value="{{ obj.username|default:'' }}" {% if es_edicion %}readonly{% endif %} required>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Email</label>
+                    <input type="email" name="email" class="form-control" value="{{ obj.email|default:'' }}">
+                </div>
+            </div>
+            
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Primer Nombre *</label>
+                    <input type="text" name="first_name" class="form-control" value="{{ obj.first_name|default:'' }}" required>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Apellidos</label>
+                    <input type="text" name="last_name" class="form-control" value="{{ obj.last_name|default:'' }}">
+                </div>
+            </div>
+            
+            {% if not es_edicion %}
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Contraseña *</label>
+                    <input type="password" name="password" class="form-control" required>
+                </div>
+            </div>
+            {% else %}
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Nueva Contraseña (dejar en blanco para mantener)</label>
+                    <input type="password" name="password" class="form-control">
+                </div>
+            </div>
+            {% endif %}
+            
+            <hr class="my-4">
+            
+            <h5 class="mb-3"><i class="bi bi-shield-lock me-2"></i>Configuración de Perfil</h5>
+            
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Rol del Usuario *</label>
+                    <select name="rol" class="form-select" required>
+                        <option value="">-- Seleccionar --</option>
+                        <option value="JEFE_RRHH" {% if obj.profile.rol == 'JEFE_RRHH' %}selected{% endif %}>Jefe de Recursos Humanos</option>
+                        <option value="JEFE_AREA" {% if obj.profile.rol == 'JEFE_AREA' %}selected{% endif %}>Jefe de Área</option>
+                    </select>
+                    <small class="text-muted">Jefe RRHH tiene acceso completo, Jefe de Área solo a sus áreas</small>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Estado</label>
+                    <div class="form-check mt-3">
+                        <input type="checkbox" name="is_active" class="form-check-input" id="isActiveCheck" {% if obj.is_active or not es_edicion %}checked{% endif %}>
+                        <label class="form-check-label" for="isActiveCheck">Usuario activo</label>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row">
+                <div class="col-md-12 mb-3">
+                    <label class="form-label">Áreas Asignadas (solo para Jefe de Área)</label>
+                    <select name="areas_asignadas" class="form-select" multiple>
+                        {% for area in areas %}
+                        <option value="{{ area.id }}" {% if area in obj.profile.areas_asignadas.all %}selected{% endif %}>
+                            {{ area.nombre_area }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                    <small class="text-muted">Mantén Ctrl/Cmd para seleccionar múltiples</small>
+                </div>
+            </div>
+            
+            <div class="mt-4">
+                <button type="submit" class="btn btn-primary-custom">
+                    <i class="bi bi-save me-2"></i>Guardar
+                </button>
+                <a href="{% url 'sistema:usuarios' %}" class="btn btn-outline-secondary ms-2">
+                    Cancelar
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+(function() {
+    'use strict';
+    var forms = document.querySelectorAll('.needs-validation');
+    Array.prototype.slice.call(forms).forEach(function(form) {
+        form.addEventListener('submit', function(event) {
+            if (!form.checkValidity()) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+            form.classList.add('was-validated');
+        }, false);
+    });
+})();
+</script>
+{% endblock %}

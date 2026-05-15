@@ -1,0 +1,277 @@
+{% extends "base/theme.html" %}
+{% block content %}
+    <div class="page-header fade-in">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h2><i class="bi bi-building me-2"></i>Áreas / Departamentos</h2>
+                <p class="mb-0 opacity-75">Gestión de áreas y departamentos del sistema</p>
+            </div>
+            {% if es_jefe_rrhh %}
+            <a href="{% url 'sistema:agregar_Area' %}" class="btn btn-light">
+                <i class="bi bi-plus-circle me-1"></i> Nueva Área
+            </a>
+            {% elif es_jefe_area %}
+            <button class="btn btn-light" disabled title="Solo Jefes de RRHH pueden crear áreas">
+                <i class="bi bi-lock me-1"></i> Nueva Área (Solo RRHH)
+            </button>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Información de permisos -->
+    {% if user.is_superuser %}
+    <div class="alert alert-info fade-in" role="alert">
+        <i class="bi bi-shield-fill-check me-2"></i>
+        <strong>Modo Superusuario:</strong> Tiene acceso completo para crear, editar y eliminar todas las áreas del sistema.
+    </div>
+    {% elif es_jefe_rrhh %}
+    <div class="alert alert-success fade-in" role="alert">
+        <i class="bi bi-person-badge me-2"></i>
+        <strong>Jefe de Recursos Humanos:</strong> Puede crear, editar y eliminar áreas. Visualiza todas las áreas del sistema.
+    </div>
+    {% elif es_jefe_area %}
+    <div class="alert alert-warning fade-in" role="alert">
+        <i class="bi bi-building me-2"></i>
+        <strong>Jefe de Área:</strong> Vista de solo lectura. Solo puede visualizar las áreas asignadas: 
+        {% for area in areas_permitidas %}
+        <span class="badge badge-light">{{ area.nombre_area }}</span>{% if not forloop.last %}, {% endif %}
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Estadísticas -->
+    <div class="row mb-4 fade-in">
+        <div class="col-md-3">
+            <div class="card-custom">
+                <div class="card-body text-center">
+                    <i class="bi bi-building" style="font-size: 2rem; color: #0d6efd;"></i>
+                    <h4 class="mt-2">{{ total_areas }}</h4>
+                    <p class="text-muted mb-0">Total Áreas</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card-custom">
+                <div class="card-body text-center">
+                    <i class="bi bi-people" style="font-size: 2rem; color: #198754;"></i>
+                    <h4 class="mt-2">{{ areas_con_limite }}</h4>
+                    <p class="text-muted mb-0">Con Límite</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card-custom">
+                <div class="card-body text-center">
+                    <i class="bi bi-infinity" style="font-size: 2rem; color: #6c757d;"></i>
+                    <h4 class="mt-2">{{ areas_sin_limite }}</h4>
+                    <p class="text-muted mb-0">Sin Límite</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card-custom">
+                <div class="card-body text-center">
+                    <i class="bi bi-check-circle" style="font-size: 2rem; color: #dc3545;"></i>
+                    <h4 class="mt-2">{{ areas_completas }}</h4>
+                    <p class="text-muted mb-0">Completas</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card-custom fade-in">
+        <div class="card-header">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                <h5 class="mb-0"><i class="bi bi-list me-2"></i>Lista de Áreas</h5>
+                
+                <!-- Filtros -->
+                <form method="get" class="d-flex flex-wrap gap-2">
+                    <input type="text" name="search" class="form-control form-control-sm" style="width: 180px;" placeholder="Buscar área..." value="{{ search_query }}">
+                    <select name="disponibilidad" class="form-select form-select-sm" style="width: 140px;">
+                        <option value="">Todas</option>
+                        <option value="disponibles" {% if disponibilidad_filter == 'disponibles' %}selected{% endif %}>Con cupos</option>
+                        <option value="completas" {% if disponibilidad_filter == 'completas' %}selected{% endif %}>Completas</option>
+                        <option value="sin_limite" {% if disponibilidad_filter == 'sin_limite' %}selected{% endif %}>Sin límite</option>
+                    </select>
+                    <button type="submit" class="btn btn-primary btn-sm">
+                        <i class="bi bi-funnel me-1"></i> Filtrar
+                    </button>
+                </form>
+                
+                <a href="{% url 'sistema:export' 'Area' %}" class="btn btn-success btn-sm">
+                    <i class="bi bi-file-earmark-excel me-1"></i> Exportar
+                </a>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table-custom" id="tabla-areas">
+                    <thead>
+                        <tr>
+                            <th>Nombre del Área</th>
+                            <th>Cant. Máxima</th>
+                            <th>Empleados</th>
+                            <th>Disponibles</th>
+                            <th>Ocupación</th>
+                            <th>Estado</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for area in areas %}
+                        <tr class="fade-in">
+                            <td><strong>{{ area.nombre_area }}</strong></td>
+                            <td>
+                                {% if area.max_empleados > 0 %}
+                                    <span class="badge badge-primary-custom">{{ area.max_empleados }}</span>
+                                {% else %}
+                                    <span class="badge badge-secondary-custom">Ilimitado</span>
+                                {% endif %}
+                            </td>
+                            <td><span class="badge badge-info-custom">{{ area.empleado_count }}</span></td>
+                            <td>
+                                {% if area.max_empleados > 0 %}
+                                    {% if area.disponibles > 0 %}
+                                        <span class="badge badge-success-custom">{{ area.disponibles }}</span>
+                                    {% else %}
+                                        <span class="badge badge-secondary-custom">0</span>
+                                    {% endif %}
+                                {% else %}
+                                    <span class="text-muted">N/A</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if area.max_empleados > 0 %}
+                                    {% widthratio area.empleado_count area.max_empleados 100 as porcentaje %}
+                                    <div class="progress" style="height: 20px; min-width: 100px;">
+                                        <div class="progress-bar {% if porcentaje >= 90 %}bg-danger{% elif porcentaje >= 70 %}bg-warning{% else %}bg-success{% endif %}" 
+                                             style="width: {{ porcentaje }}%">
+                                            {{ porcentaje }}%
+                                        </div>
+                                    </div>
+                                {% else %}
+                                    <span class="text-muted">Sin límite</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if area.max_empleados > 0 %}
+                                    {% if area.empleado_count >= area.max_empleados %}
+                                        <span class="badge badge-danger-custom">Completa</span>
+                                    {% else %}
+                                        <span class="badge badge-success-custom">Disponible</span>
+                                    {% endif %}
+                                {% else %}
+                                    <span class="badge badge-info-custom">Sin límite</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <a href="{% url 'sistema:area_detail' area.pk %}" class="btn btn-sm btn-outline-primary-custom" title="Ver detalle">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                {% if es_jefe_rrhh %}
+                                <a href="{% url 'sistema:editar_Area' area.pk %}" class="btn btn-sm btn-outline-warning-custom" title="Editar">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <button type="button" class="btn btn-sm btn-outline-danger-custom" onclick="confirmarEliminarArea('{% url 'sistema:eliminar_Area' area.pk %}', '{{ area.nombre_area }}')">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                                {% else %}
+                                <span class="badge badge-secondary-custom ms-2">
+                                    <i class="bi bi-lock"></i> Solo lectura
+                                </span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="7" class="text-center py-5">
+                                <i class="bi bi-building" style="font-size: 3rem; color: #cbd5e1;"></i>
+                                <p class="mt-3 text-muted">No se encontraron áreas</p>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Paginación -->
+            {% if is_paginated %}
+            <div class="d-flex justify-content-between align-items-center mt-4">
+                <span class="text-muted">Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
+                <nav>
+                    <ul class="pagination pagination-sm mb-0">
+                        <!-- Primera página -->
+                        {% if page_obj.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page=1" title="Primera página">«</a>
+                        </li>
+                        {% else %}
+                        <li class="page-item disabled">
+                            <span class="page-link">«</span>
+                        </li>
+                        {% endif %}
+                        
+                        <!-- Página anterior -->
+                        {% if page_obj.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.previous_page_number }}" title="Página anterior">‹</a>
+                        </li>
+                        {% else %}
+                        <li class="page-item disabled">
+                            <span class="page-link">‹</span>
+                        </li>
+                        {% endif %}
+                        
+                        <!-- Página actual -->
+                        <li class="page-item active">
+                            <span class="page-link">{{ page_obj.number }}</span>
+                        </li>
+                        
+                        <!-- Página siguiente -->
+                        {% if page_obj.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.next_page_number }}" title="Página siguiente">›</a>
+                        </li>
+                        {% else %}
+                        <li class="page-item disabled">
+                            <span class="page-link">›</span>
+                        </li>
+                        {% endif %}
+                        
+                        <!-- Última página -->
+                        {% if page_obj.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}" title="Última página">»</a>
+                        </li>
+                        {% else %}
+                        <li class="page-item disabled">
+                            <span class="page-link">»</span>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <script>
+        // Función simple para confirmar eliminación
+        function confirmarEliminarArea(url, nombre) {
+            Swal.fire({
+                title: '¿Eliminar área?',
+                text: '¿Está seguro de eliminar el área "' + nombre + '"?',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#dc3545',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'Sí, eliminar',
+                cancelButtonText: 'Cancelar'
+            }).then(function(result) {
+                if (result.isConfirmed) {
+                    window.location.href = url;
+                }
+            });
+        }
+    </script>
+{% endblock %}

@@ -1,0 +1,160 @@
+{% extends "base/theme.html" %}
+{% block content %}
+    <div class="page-header fade-in">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h2><i class="bi bi-people me-2"></i>{{ title }}</h2>
+                <p class="mb-0 opacity-75">Gestión de empleados del sistema</p>
+            </div>
+            <a href="#" class="btn btn-light">
+                <i class="bi bi-plus-circle me-1"></i> Nuevo Empleado
+            </a>
+        </div>
+    </div>
+
+    <!-- Información de permisos -->
+    {% if user.is_superuser %}
+    <div class="alert alert-info fade-in" role="alert">
+        <i class="bi bi-shield-fill-check me-2"></i>
+        <strong>Modo Superusuario:</strong> Tiene acceso completo a todos los empleados del sistema.
+    </div>
+    {% elif es_jefe_rrhh %}
+    <div class="alert alert-success fade-in" role="alert">
+        <i class="bi bi-person-badge me-2"></i>
+        <strong>Jefe de Recursos Humanos:</strong> Visualiza y gestiona todos los empleados del sistema.
+    </div>
+    {% elif es_jefe_area %}
+    <div class="alert alert-warning fade-in" role="alert">
+        <i class="bi bi-building me-2"></i>
+        <strong>Jefe de Área:</strong> Solo puede visualizar empleados de sus áreas asignadas: 
+        {% for area in areas_permitidas %}
+        <span class="badge badge-light">{{ area.nombre_area }}</span>{% if not forloop.last %}, {% endif %}
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="card-custom fade-in">
+        <div class="card-header">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                <h5 class="mb-0"><i class="bi bi-list me-2"></i>Lista de Empleados</h5>
+                
+                <!-- Filtros -->
+                <form method="get" class="d-flex flex-wrap gap-2">
+                    <input type="text" name="search" class="form-control form-control-sm" style="width: 180px;" placeholder="Buscar..." value="{{ search_query }}">
+                    <select name="estado" class="form-select form-select-sm" style="width: 120px;">
+                        <option value="activos" {% if estado_filter == 'activos' %}selected{% endif %}>Activos</option>
+                        <option value="inactivos" {% if estado_filter == 'inactivos' %}selected{% endif %}>Inactivos</option>
+                        <option value="">Todos</option>
+                    </select>
+                    <select name="tipo_empleado" class="form-select form-select-sm" style="width: 150px;">
+                        <option value="">Todos los tipos</option>
+                        {% for tipo, nombre in tipos_empleado %}
+                            <option value="{{ tipo }}" {% if tipo_empleado_filter == tipo %}selected{% endif %}>{{ nombre }}</option>
+                        {% endfor %}
+                    </select>
+                    <select name="area" class="form-select form-select-sm" style="width: 150px;">
+                        <option value="">Todas las áreas</option>
+                        {% for area in areas %}
+                            <option value="{{ area.id }}" {% if area_filter == area.id|stringformat:"i" %}selected{% endif %}>{{ area.nombre_area }}</option>
+                        {% endfor %}
+                    </select>
+                    <button type="submit" class="btn btn-primary btn-sm">
+                        <i class="bi bi-funnel me-1"></i> Filtrar
+                    </button>
+                </form>
+                
+                <button class="btn btn-success btn-sm">
+                    <i class="bi bi-file-earmark-excel me-1"></i> Exportar
+                </button>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover" id="tabla-empleados">
+                    <thead>
+                        <tr>
+                            <th>Expediente</th>
+                            <th>Nombre</th>
+                            <th>Apellidos</th>
+                            <th>Cargo</th>
+                            <th>Áreas</th>
+                            <th>Tipo</th>
+                            <th>Estado</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for empleado in empleados %}
+                        <tr>
+                            <td><span class="badge bg-secondary">#{{ empleado.id_expediente }}</span></td>
+                            <td><strong>{{ empleado.nombre }}</strong></td>
+                            <td>{{ empleado.apellido_1 }} {{ empleado.apellido_2|default:"" }}</td>
+                            <td><span class="badge bg-primary">{{ empleado.rol_trabajo.nombre }}</span></td>
+                            <td>
+                                {% for area in empleado.area.all %}
+                                    <span class="badge bg-secondary">{{ area.nombre_area }}</span>
+                                {% empty %}
+                                    <span class="text-muted">Sin áreas</span>
+                                {% endfor %}
+                            </td>
+                            <td>
+                                {% if empleado.rol_trabajo.tipo_empleado == 'DOCENTE' %}
+                                    <span class="badge bg-success">Docente</span>
+                                {% else %}
+                                    <span class="badge bg-warning">No Docente</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if empleado.es_activo %}
+                                    <span class="badge bg-success">Activo</span>
+                                {% else %}
+                                    <span class="badge bg-danger">Inactivo</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <a href="#" class="btn btn-sm btn-info" title="Ver">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <a href="{% url 'sistema:editar_Empleado' empleado.pk %}" class="btn btn-sm btn-warning" title="Editar">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <button type="button" class="btn btn-sm btn-danger" onclick="eliminarEmpleado('{% url 'sistema:eliminar_Empleado' empleado.pk %}', '{{ empleado.nombre }} {{ empleado.apellido_1 }}')">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="8" class="text-center py-5">
+                                <i class="bi bi-people" style="font-size: 3rem; color: #cbd5e1;"></i>
+                                <p class="mt-3 text-muted">No se encontraron empleados</p>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- SweetAlert2 ya se carga desde theme.html -->
+    <script>
+        // Función global para eliminar
+        function eliminarEmpleado(url, nombre) {
+            Swal.fire({
+                title: '¿Eliminar empleado?',
+                text: '¿Está seguro de eliminar a "' + nombre + '"?',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#dc3545',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'Sí, eliminar',
+                cancelButtonText: 'Cancelar'
+            }).then(function(result) {
+                if (result.isConfirmed) {
+                    window.location.href = url;
+                }
+            });
+        }
+    </script>
+{% endblock %}

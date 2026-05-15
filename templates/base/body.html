@@ -1,0 +1,27 @@
+html
+
+{% extends "base/base.html" %}
+
+{% block body %}
+        <!-- Header -->
+        {{ include('base/header.html') }}
+        
+        <!-- Sidebar -->
+        {{ include('base/sidebar.html') }}
+        
+        <!-- Content -->
+        <div class="content-wrapper">
+            {% block contentheader %}
+            {% endblock contentheader %}
+            
+            <div class="content">
+                <div class="container-fluid">
+                    {% block content %}
+                    {% endblock %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Footer -->
+        {{ include('base/footer.html') }}
+{% endblock %}
