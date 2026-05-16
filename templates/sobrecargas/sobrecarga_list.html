@@ -166,14 +166,18 @@
                                     <a href="{% url 'sistema:detalle_Sobrecarga' sobrecarga.pk %}" class="btn btn-sm btn-outline-primary-custom" title="Ver detalle">
                                         <i class="bi bi-eye"></i>
                                     </a>
+                                    {% if user.is_superuser or user.profile.es_jefe_area %}
                                     <a href="{% url 'sistema:editar_Sobrecarga' sobrecarga.pk %}" class="btn btn-sm btn-outline-warning-custom" title="Editar">
                                         <i class="bi bi-pencil"></i>
                                     </a>
+                                    {% endif %}
+                                    {% if user.is_superuser or user.profile.es_jefe_rrhh %}
                                     <button type="button" class="btn btn-sm btn-outline-danger-custom"
                                             onclick="confirmarEliminar('{% url 'sistema:eliminar_Sobrecarga' sobrecarga.pk %}', '{{ sobrecarga.empleado.nombre_completo }}')"
                                             title="Eliminar">
                                         <i class="bi bi-trash"></i>
                                     </button>
+                                    {% endif %}
                                 </div>
                             </td>
                         </tr>

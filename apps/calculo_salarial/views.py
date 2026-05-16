@@ -138,6 +138,11 @@ class SobrecargaCreateView(JefeAreaPermitidoMixin, CreateView):
     form_class = SobrecargaForm
     template_name = 'sobrecargas/sobrecarga_form.html'
 
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs['user'] = self.request.user
+        return kwargs
+
     def form_valid(self, form):
         response = super().form_valid(form)
         _mensaje_recalculo_sobrecarga(self.request, self.object, accion='creada')
@@ -157,6 +162,21 @@ class SobrecargaUpdateView(JefeAreaPermitidoMixin, FiltrarPorAreaMixin, UpdateVi
     form_class = SobrecargaForm
     template_name = 'sobrecargas/sobrecarga_form.html'
     area_through_empleado = True
+
+    def test_func(self):
+        user = self.request.user
+        if user.is_superuser:
+            return True
+        if not hasattr(user, 'profile'):
+            return False
+        if user.profile.es_jefe_area:
+            return user.profile.areas_asignadas.count() > 0
+        return False
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs['user'] = self.request.user
+        return kwargs
 
     def get_queryset(self):
         # Solo permite editar sobrecargas de docentes.
@@ -178,10 +198,18 @@ class SobrecargaDeleteView(JefeAreaPermitidoMixin, FiltrarPorAreaMixin, DeleteVi
     model = Sobrecarga
     template_name = 'sobrecargas/sobrecarga_confirm_delete.html'
     success_url = reverse_lazy('sistema:sobrecargas')
+    area_through_empleado = True
+
+    def test_func(self):
+        user = self.request.user
+        if user.is_superuser:
+            return True
+        if not hasattr(user, 'profile'):
+            return False
+        return user.profile.es_jefe_rrhh
 
     def get_queryset(self):
         return super().get_queryset().filter(empleado__rol_trabajo__tipo_empleado='DOCENTE')
-    area_through_empleado = True
 
     def delete(self, request, *args, **kwargs):
         messages.success(self.request, 'Sobrecarga eliminada exitosamente.')
@@ -312,6 +340,11 @@ class SobresfuerzoCreateView(JefeAreaPermitidoMixin, CreateView):
     form_class = SobresfuerzoForm
     template_name = 'sobrecargas/sobresfuerzo_form.html'
 
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs['user'] = self.request.user
+        return kwargs
+
     def form_valid(self, form):
         response = super().form_valid(form)
         _mensaje_recalculo_sobresfuerzo(self.request, self.object, accion='creado')
@@ -329,6 +362,21 @@ class SobresfuerzoUpdateView(JefeAreaPermitidoMixin, FiltrarPorAreaMixin, Update
     form_class = SobresfuerzoForm
     template_name = 'sobrecargas/sobresfuerzo_form.html'
     area_through_empleado = True
+
+    def test_func(self):
+        user = self.request.user
+        if user.is_superuser:
+            return True
+        if not hasattr(user, 'profile'):
+            return False
+        if user.profile.es_jefe_area:
+            return user.profile.areas_asignadas.count() > 0
+        return False
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs['user'] = self.request.user
+        return kwargs
 
     def get_queryset(self):
         return super().get_queryset().filter(empleado__rol_trabajo__tipo_empleado='NO_DOCENTE')
@@ -350,6 +398,14 @@ class SobresfuerzoDeleteView(JefeAreaPermitidoMixin, FiltrarPorAreaMixin, Delete
     template_name = 'sobrecargas/sobresfuerzo_confirm_delete.html'
     success_url = reverse_lazy('sistema:sobresfuerzos')
     area_through_empleado = True
+
+    def test_func(self):
+        user = self.request.user
+        if user.is_superuser:
+            return True
+        if not hasattr(user, 'profile'):
+            return False
+        return user.profile.es_jefe_rrhh
 
     def get_queryset(self):
         return super().get_queryset().filter(empleado__rol_trabajo__tipo_empleado='NO_DOCENTE')

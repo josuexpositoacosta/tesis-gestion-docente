@@ -42,13 +42,19 @@ class SobrecargaForm(forms.ModelForm):
         }
 
     def __init__(self, *args, **kwargs):
+        user = kwargs.pop('user', None)
         super().__init__(*args, **kwargs)
         # Sobrecarga: SOLO empleados DOCENTES activos.
-        self.fields['empleado'].queryset = (
+        qs = (
             Empleado.objects
             .filter(es_activo=True, rol_trabajo__tipo_empleado='DOCENTE')
             .order_by('apellido_1', 'apellido_2', 'nombre')
         )
+        # Jefe de Área: solo empleados de sus áreas asignadas
+        if user and not user.is_superuser and hasattr(user, 'profile') and user.profile.es_jefe_area:
+            areas_ids = user.profile.areas_asignadas.values_list('id', flat=True)
+            qs = qs.filter(area__id__in=areas_ids)
+        self.fields['empleado'].queryset = qs
         # Ordenar meses por fecha descendente
         self.fields['mensual'].queryset = PresupuestoMensual.objects.all().order_by('-month')
 
@@ -75,11 +81,17 @@ class SobresfuerzoForm(forms.ModelForm):
         }
 
     def __init__(self, *args, **kwargs):
+        user = kwargs.pop('user', None)
         super().__init__(*args, **kwargs)
         # Sobresfuerzo: SOLO empleados NO DOCENTES activos.
-        self.fields['empleado'].queryset = (
+        qs = (
             Empleado.objects
             .filter(es_activo=True, rol_trabajo__tipo_empleado='NO_DOCENTE')
             .order_by('apellido_1', 'apellido_2', 'nombre')
         )
+        # Jefe de Área: solo empleados de sus áreas asignadas
+        if user and not user.is_superuser and hasattr(user, 'profile') and user.profile.es_jefe_area:
+            areas_ids = user.profile.areas_asignadas.values_list('id', flat=True)
+            qs = qs.filter(area__id__in=areas_ids)
+        self.fields['empleado'].queryset = qs
         self.fields['mensual'].queryset = PresupuestoMensual.objects.all().order_by('-month')

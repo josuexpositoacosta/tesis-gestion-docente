@@ -80,6 +80,58 @@ class Sobresfuerzo(models.Model):
         pa = self.calcular_pa(self.mensual)
         return self.c_maxima * pa
 
+    @property
+    def pa(self):
+        """PA: Porcentaje a aplicar para este sobresfuerzo"""
+        return self.calcular_pa(self.mensual)
+
+    @property
+    def fne(self):
+        """FNE: Fondo no ejecutado (74% del FSP)"""
+        return self.mensual.presupuesto_asignadoFSP * Decimal('0.74')
+
+    # --- Fórmulas detalladas (para mostrar paso a paso en el template) ---
+
+    @property
+    def tp_formula(self):
+        i1, i2, i3, i4 = self.indicador1, self.indicador2, self.indicador3, self.indicador4
+        total = self.tp
+        return f"Indicador 1 ({i1}) + Indicador 2 ({i2}) + Indicador 3 ({i3}) + Indicador 4 ({i4}) = {total} pts"
+
+    @property
+    def sb_formula(self):
+        return f"Salario base del rol de {self.empleado.rol_trabajo.nombre}: ${self.sb:,.2f}"
+
+    @property
+    def c_maxima_formula(self):
+        return (
+            f"C Máxima = SB (${self.sb:,.2f}) × TP ({self.tp}) ÷ 100 "
+            f"= ${self.c_maxima:,.2f}"
+        )
+
+    @property
+    def pa_formula(self):
+        fsp = self.mensual.presupuesto_asignadoFSP
+        fne = fsp * Decimal('0.74')
+        sobresfuerzos = Sobresfuerzo.objects.filter(mensual=self.mensual)
+        suma_c_maxima = sum(s.c_maxima for s in sobresfuerzos)
+        if suma_c_maxima == 0:
+            pa_val = Decimal('0')
+        else:
+            pa_val = fne / suma_c_maxima
+        return (
+            f"FNE = FSP (${fsp:,.2f}) × 0.74 = ${fne:,.2f}  /  "
+            f"Σ C Máxima del mes (${suma_c_maxima:,.2f}) = PA ({pa_val * 100:.2f}%)"
+        )
+
+    @property
+    def ca_formula(self):
+        pa = self.calcular_pa(self.mensual)
+        return (
+            f"CA = C Máxima (${self.c_maxima:,.2f}) × PA ({pa * 100:.2f}%) "
+            f"= ${self.ca:,.2f}"
+        )
+
     # Métodos para mostrar en el admin
     def tp_display(self):
         return f"{self.tp} pts"

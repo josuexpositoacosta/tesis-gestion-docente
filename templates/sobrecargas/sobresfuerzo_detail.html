@@ -12,9 +12,11 @@
             </p>
         </div>
         <div class="d-flex gap-2">
+            {% if user.is_superuser or user.profile.es_jefe_area %}
             <a href="{% url 'sistema:editar_Sobresfuerzo' sobresfuerzo.pk %}" class="btn btn-light">
                 <i class="bi bi-pencil me-1"></i> Editar
             </a>
+            {% endif %}
             <a href="{% url 'sistema:sobresfuerzos' %}" class="btn btn-outline-light">
                 <i class="bi bi-arrow-left me-1"></i> Volver
             </a>
@@ -131,21 +133,77 @@
     </div>
 </div>
 
-<!-- Información del presupuesto del mes -->
-<div class="card-custom fade-in">
-    <div class="card-header">
-        <h5 class="mb-0"><i class="bi bi-piggy-bank me-2"></i>Información del Presupuesto Mensual</h5>
+<!-- Desglose del cálculo con fórmulas -->
+<div class="row fade-in">
+    <div class="col-md-6">
+        <div class="card-custom mb-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-calculator me-2"></i>Cálculo Detallado</h5>
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-sm mb-0">
+                    <tbody>
+                        <tr>
+                            <td><strong>TP</strong><br><small class="text-muted">Total de puntos</small></td>
+                            <td class="text-end"><span class="badge badge-primary-custom fs-6">{{ sobresfuerzo.tp }} pts</span></td>
+                        </tr>
+                        <tr>
+                            <td colspan="2"><code class="small">{{ sobresfuerzo.tp_formula }}</code></td>
+                        </tr>
+                        <tr class="table-light">
+                            <td><strong>SB</strong><br><small class="text-muted">Salario base</small></td>
+                            <td class="text-end"><span class="badge badge-info-custom fs-6">${{ sobresfuerzo.sb|floatformat:2 }}</span></td>
+                        </tr>
+                        <tr class="table-light">
+                            <td colspan="2"><code class="small">{{ sobresfuerzo.sb_formula }}</code></td>
+                        </tr>
+                        <tr>
+                            <td><strong>C Máxima</strong><br><small class="text-muted">Cuantía máxima</small></td>
+                            <td class="text-end"><span class="badge badge-secondary-custom fs-6">${{ sobresfuerzo.c_maxima|floatformat:2 }}</span></td>
+                        </tr>
+                        <tr>
+                            <td colspan="2"><code class="small">{{ sobresfuerzo.c_maxima_formula }}</code></td>
+                        </tr>
+                        <tr class="table-light">
+                            <td><strong>PA</strong><br><small class="text-muted">Coeficiente</small></td>
+                            <td class="text-end"><span class="badge badge-info-custom fs-6">{{ sobresfuerzo.pa|floatformat:4 }}</span></td>
+                        </tr>
+                        <tr class="table-light">
+                            <td colspan="2"><code class="small">{{ sobresfuerzo.pa_formula }}</code></td>
+                        </tr>
+                        <tr class="table-success">
+                            <td><strong>CA</strong><br><small class="text-muted">Cuantía ajustada</small></td>
+                            <td class="text-end"><span class="badge badge-success-custom fs-6">${{ sobresfuerzo.ca|floatformat:2 }}</span></td>
+                        </tr>
+                        <tr class="table-success">
+                            <td colspan="2"><code class="small">{{ sobresfuerzo.ca_formula }}</code></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
     </div>
-    <div class="card-body">
-        <div class="row">
-            <div class="col-md-4">
-                <p><strong>FSP (Asignado):</strong> ${{ sobresfuerzo.mensual.presupuesto_asignadoFSP|floatformat:2 }}</p>
+
+    <!-- Información del presupuesto del mes -->
+    <div class="col-md-6">
+        <div class="card-custom mb-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-piggy-bank me-2"></i>Información del Presupuesto Mensual</h5>
             </div>
-            <div class="col-md-4">
-                <p><strong>FNE (74%):</strong> ${{ sobresfuerzo.mensual.presupuesto_asignadoFSP|floatformat:2 }}</p>
-            </div>
-            <div class="col-md-4">
-                <p class="mb-0"><strong>Mes:</strong> {{ sobresfuerzo.mensual.month|date:"F Y"|capfirst }}</p>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <p><strong>FSP (Asignado):</strong></p>
+                        <h5 class="text-primary">${{ sobresfuerzo.mensual.presupuesto_asignadoFSP|floatformat:2 }}</h5>
+                    </div>
+                    <div class="col-md-6">
+                        <p><strong>FNE (74%):</strong></p>
+                        <h5 class="text-warning">${{ sobresfuerzo.fne|floatformat:2 }}</h5>
+                    </div>
+                    <div class="col-md-12 mt-3">
+                        <p class="mb-0"><strong>Mes:</strong> {{ sobresfuerzo.mensual.month|date:"F Y"|capfirst }}</p>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
