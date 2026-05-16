@@ -54,6 +54,60 @@
         .navbar-custom .nav-link:hover {
             color: rgba(255,255,255,0.8);
         }
+
+        /* Avatar de usuario (estilo WhatsApp) en el navbar */
+        .user-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 4px 14px 4px 4px;
+            background: rgba(255, 255, 255, 0.12);
+            border-radius: 999px;
+            color: white;
+            margin-right: 8px;
+            transition: background 0.2s;
+        }
+        .user-chip:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+        .user-avatar {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.95rem;
+            color: white;
+            text-transform: uppercase;
+            letter-spacing: 0;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+            flex-shrink: 0;
+        }
+        /* Paleta inspirada en avatares de WhatsApp — color asignado por hash del nombre */
+        .user-avatar-c0 { background: linear-gradient(135deg, #25d366 0%, #128c7e 100%); }
+        .user-avatar-c1 { background: linear-gradient(135deg, #fd7e14 0%, #c2410c 100%); }
+        .user-avatar-c2 { background: linear-gradient(135deg, #d946ef 0%, #a21caf 100%); }
+        .user-avatar-c3 { background: linear-gradient(135deg, #06b6d4 0%, #0e7490 100%); }
+        .user-avatar-c4 { background: linear-gradient(135deg, #f43f5e 0%, #be123c 100%); }
+        .user-avatar-c5 { background: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%); }
+        .user-name-text {
+            font-weight: 500;
+            font-size: 0.95rem;
+            line-height: 1.1;
+        }
+        .user-name-text small {
+            display: block;
+            font-weight: 400;
+            font-size: 0.72rem;
+            opacity: 0.8;
+            margin-top: 1px;
+        }
+        @media (max-width: 575px) {
+            .user-name-text { display: none; }
+            .user-chip { padding: 2px; }
+        }
         
         /* Sidebar */
         .sidebar {
@@ -377,7 +431,23 @@
                 <span class="navbar-toggler-icon"></span>
             </button>
             <div class="collapse navbar-collapse" id="navbarNav">
-                <ul class="navbar-nav ms-auto">
+                <ul class="navbar-nav ms-auto align-items-center">
+                    {% if user.is_authenticated %}
+                    {% with display_name=user.get_full_name|default:user.username %}
+                    <li class="nav-item">
+                        <span class="user-chip" title="{{ display_name }}">
+                            <span class="user-avatar" data-name="{{ user.username }}">{{ display_name|slice:":1"|upper }}</span>
+                            <span class="user-name-text">
+                                {{ display_name }}
+                                {% if user.is_superuser %}<small>Superusuario</small>
+                                {% elif es_jefe_rrhh %}<small>Jefe de RRHH</small>
+                                {% elif es_jefe_area %}<small>Jefe de Área</small>
+                                {% endif %}
+                            </span>
+                        </span>
+                    </li>
+                    {% endwith %}
+                    {% endif %}
                     <li class="nav-item">
                         <a class="nav-link" href="{% url 'logout' %}">
                             <i class="bi bi-box-arrow-right me-1"></i> Salir
@@ -400,18 +470,21 @@
                                 <i class="bi bi-people me-2"></i> Empleados
                             </a>
                         </li>
+                        {% if user.is_superuser or es_jefe_rrhh %}
                         <li class="nav-item">
                             <a class="nav-link" href="{% url 'sistema:roles' %}">
                                 <i class="bi bi-briefcase me-2"></i> Roles
                             </a>
                         </li>
+                        {% endif %}
                         <li class="nav-item">
                             <a class="nav-link" href="{% url 'sistema:areas' %}">
                                 <i class="bi bi-building me-2"></i> Áreas
                             </a>
                         </li>
                     </ul>
-                    
+
+                    {% if user.is_superuser %}
                     <div class="sidebar-heading">Autenticación y Autorización</div>
                     <ul class="nav flex-column">
                         <li class="nav-item">
@@ -425,7 +498,9 @@
                             </a>
                         </li>
                     </ul>
-                    
+                    {% endif %}
+
+                    {% if user.is_superuser or es_jefe_rrhh %}
                     <div class="sidebar-heading">Académico</div>
                     <ul class="nav flex-column">
                         <li class="nav-item">
@@ -439,7 +514,8 @@
                             </a>
                         </li>
                     </ul>
-                    
+                    {% endif %}
+
                     <div class="sidebar-heading">Cálculos</div>
                     <ul class="nav flex-column">
                         <li class="nav-item">
@@ -494,7 +570,23 @@
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     <!-- SweetAlert2 -->
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.11.0/dist/sweetalert2.all.min.js"></script>
-    
+
+    <script>
+        // Asigna un color estable al avatar de usuario según el username
+        // (estilo WhatsApp: misma persona = mismo color siempre).
+        (function() {
+            document.querySelectorAll('.user-avatar[data-name]').forEach(function(el) {
+                var name = el.dataset.name || '';
+                var hash = 0;
+                for (var i = 0; i < name.length; i++) {
+                    hash = (hash * 31 + name.charCodeAt(i)) | 0;
+                }
+                var idx = Math.abs(hash) % 6;
+                el.classList.add('user-avatar-c' + idx);
+            });
+        })();
+    </script>
+
     {% block scripts %}{% endblock %}
     {% endblock %}
 </body>
