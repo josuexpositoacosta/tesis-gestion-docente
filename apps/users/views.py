@@ -1,5 +1,5 @@
 from django.shortcuts import render, redirect
-from django.views.generic import TemplateView, ListView, CreateView, UpdateView, DeleteView
+from django.views.generic import TemplateView, ListView, DetailView, CreateView, UpdateView, DeleteView
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth import authenticate, login
 from django.contrib.auth import logout as auth_logout
@@ -130,6 +130,34 @@ class UsuarioListView(SuperusuarioRequiredMixin, ListView):
             'rol_filter': self.request.GET.get('rol', ''),
             'estado_filter': self.request.GET.get('estado', ''),
         })
+        return context
+
+
+class UsuarioDetailView(SuperusuarioRequiredMixin, DetailView):
+    """Detalle de un usuario en formato de solo lectura (solo superusuario)."""
+    model = User
+    template_name = 'users/usuario_detail.html'
+    context_object_name = 'usuario'
+
+    def get_queryset(self):
+        return User.objects.select_related('profile').prefetch_related(
+            'profile__areas_asignadas'
+        )
+
+
+class MiPerfilView(LoginRequiredMixin, TemplateView):
+    """Vista de 'Mi Perfil': cualquier usuario autenticado ve su propio detalle.
+
+    Reusa el mismo template que UsuarioDetailView pero el objeto mostrado
+    es siempre request.user, independiente del rol.
+    """
+    template_name = 'users/usuario_detail.html'
+    login_url = '/login/'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['usuario'] = self.request.user
+        context['es_mi_perfil'] = True
         return context
 
 

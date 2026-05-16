@@ -1,0 +1,167 @@
+{% extends "base/theme.html" %}
+
+{% block content %}
+    <div class="page-header fade-in">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div>
+                <h2>
+                    <i class="bi bi-person-circle me-2"></i>{{ usuario.get_full_name|default:usuario.username }}
+                    {% if es_mi_perfil %}<span class="badge bg-light text-primary ms-2">Mi Perfil</span>{% endif %}
+                </h2>
+                <p class="mb-0 opacity-75">{% if es_mi_perfil %}Tu cuenta · {% else %}Detalle del usuario · {% endif %}<code class="text-white-50">{{ usuario.username }}</code></p>
+            </div>
+            <div>
+                {% if user.is_superuser %}
+                <a href="{% url 'sistema:editar_usuario' usuario.pk %}" class="btn btn-light me-2">
+                    <i class="bi bi-pencil me-1"></i> Editar
+                </a>
+                {% endif %}
+                {% if es_mi_perfil %}
+                <a href="{% url 'sistema:dashboard' %}" class="btn btn-outline-light">
+                    <i class="bi bi-arrow-left me-1"></i> Volver al Dashboard
+                </a>
+                {% else %}
+                <a href="{% url 'sistema:usuarios' %}" class="btn btn-outline-light">
+                    <i class="bi bi-arrow-left me-1"></i> Volver
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Tarjetas de resumen -->
+    <div class="row mb-4 fade-in">
+        <div class="col-md-4">
+            <div class="card-custom">
+                <div class="card-body text-center">
+                    {% if usuario.is_superuser %}
+                    <i class="bi bi-shield-fill-check" style="font-size: 2rem; color: #dc2626;"></i>
+                    <h5 class="mt-2"><span class="badge badge-danger-custom">Superusuario</span></h5>
+                    {% elif usuario.profile.rol == 'JEFE_RRHH' %}
+                    <i class="bi bi-person-badge" style="font-size: 2rem; color: #2563eb;"></i>
+                    <h5 class="mt-2"><span class="badge badge-primary-custom">Jefe RRHH</span></h5>
+                    {% else %}
+                    <i class="bi bi-building" style="font-size: 2rem; color: #d97706;"></i>
+                    <h5 class="mt-2"><span class="badge badge-warning-custom">Jefe de Área</span></h5>
+                    {% endif %}
+                    <p class="text-muted mb-0">Rol</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card-custom">
+                <div class="card-body text-center">
+                    {% if usuario.is_active %}
+                    <i class="bi bi-check-circle" style="font-size: 2rem; color: #16a34a;"></i>
+                    <h5 class="mt-2"><span class="badge badge-success-custom">Activo</span></h5>
+                    {% else %}
+                    <i class="bi bi-x-circle" style="font-size: 2rem; color: #dc2626;"></i>
+                    <h5 class="mt-2"><span class="badge badge-danger-custom">Inactivo</span></h5>
+                    {% endif %}
+                    <p class="text-muted mb-0">Estado</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card-custom">
+                <div class="card-body text-center">
+                    <i class="bi bi-building" style="font-size: 2rem; color: #0891b2;"></i>
+                    <h5 class="mt-2">
+                        {% if usuario.is_superuser or usuario.profile.rol == 'JEFE_RRHH' %}
+                            <span class="badge badge-info-custom">Todas</span>
+                        {% else %}
+                            {{ usuario.profile.areas_asignadas.count }}
+                        {% endif %}
+                    </h5>
+                    <p class="text-muted mb-0">Áreas asignadas</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Datos personales -->
+    <div class="card-custom fade-in mb-4">
+        <div class="card-header">
+            <h5 class="mb-0"><i class="bi bi-person me-2"></i>Datos Personales</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <p><strong>Nombre de usuario:</strong> <code>{{ usuario.username }}</code></p>
+                    <p><strong>Email:</strong> {{ usuario.email|default:"—" }}</p>
+                </div>
+                <div class="col-md-6">
+                    <p><strong>Nombre:</strong> {{ usuario.first_name|default:"—" }}</p>
+                    <p><strong>Apellidos:</strong> {{ usuario.last_name|default:"—" }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Información de cuenta -->
+    <div class="card-custom fade-in mb-4">
+        <div class="card-header">
+            <h5 class="mb-0"><i class="bi bi-shield-lock me-2"></i>Información de la Cuenta</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <p><strong>Tipo de cuenta:</strong>
+                        {% if usuario.is_superuser %}
+                            <span class="badge badge-danger-custom"><i class="bi bi-shield-fill-check"></i> Superusuario</span>
+                        {% elif usuario.profile.rol == 'JEFE_RRHH' %}
+                            <span class="badge badge-primary-custom">Jefe de Recursos Humanos</span>
+                        {% else %}
+                            <span class="badge badge-warning-custom">Jefe de Área</span>
+                        {% endif %}
+                    </p>
+                    <p><strong>Fecha de registro:</strong> {{ usuario.date_joined|date:"d/m/Y H:i" }}</p>
+                </div>
+                <div class="col-md-6">
+                    <p><strong>Último inicio de sesión:</strong>
+                        {% if usuario.last_login %}
+                            {{ usuario.last_login|date:"d/m/Y H:i" }}
+                        {% else %}
+                            <span class="text-muted">Nunca</span>
+                        {% endif %}
+                    </p>
+                    <p><strong>Estado:</strong>
+                        {% if usuario.is_active %}
+                            <span class="badge badge-success-custom">Activo</span>
+                        {% else %}
+                            <span class="badge badge-danger-custom">Inactivo</span>
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Áreas asignadas -->
+    <div class="card-custom fade-in">
+        <div class="card-header">
+            <h5 class="mb-0"><i class="bi bi-building me-2"></i>Áreas con acceso</h5>
+        </div>
+        <div class="card-body">
+            {% if usuario.is_superuser or usuario.profile.rol == 'JEFE_RRHH' %}
+                <div class="alert alert-info mb-0">
+                    <i class="bi bi-info-circle me-1"></i>
+                    Este usuario tiene acceso a <strong>todas las áreas</strong> del sistema.
+                </div>
+            {% elif usuario.profile.areas_asignadas.all %}
+                <div class="d-flex flex-wrap gap-2">
+                    {% for area in usuario.profile.areas_asignadas.all %}
+                    <a href="{% url 'sistema:area_detail' area.pk %}" class="badge badge-info-custom text-decoration-none" style="padding: 8px 14px; font-size: 0.95rem;">
+                        <i class="bi bi-building me-1"></i>{{ area.nombre_area }}
+                    </a>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="text-center py-4">
+                    <i class="bi bi-building-x" style="font-size: 3rem; color: #cbd5e1;"></i>
+                    <p class="mt-3 text-muted">Este usuario no tiene áreas asignadas todavía.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}

@@ -192,5 +192,16 @@
     <style>
         .bg-opacity-10 { background-color: rgba(255, 255, 255, 0.1); }
         .btn { height: 100%; min-height: 80px; }
+        /* Prevenir overflow en cards con valores largos (ej: $1,000,000.00). */
+        .card-custom .card-body .d-flex > div:last-child {
+            min-width: 0;
+            flex: 1;
+        }
+        .card-custom .card-body h3 {
+            font-size: 1.5rem;
+            word-break: break-word;
+            overflow-wrap: anywhere;
+            line-height: 1.2;
+        }
     </style>
 {% endblock %}

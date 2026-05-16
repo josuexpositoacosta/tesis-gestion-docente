@@ -26,7 +26,8 @@ from apps.areas.views import (
 
 # Vistas de Usuarios
 from apps.users.views import (
-    UsuarioListView, UsuarioCreateView, UsuarioUpdateView, UsuarioDeleteView,
+    UsuarioListView, UsuarioDetailView, UsuarioCreateView, UsuarioUpdateView, UsuarioDeleteView,
+    MiPerfilView,
 )
 
 app_name = 'sistema'
@@ -34,6 +35,9 @@ app_name = 'sistema'
 urlpatterns = [
     # Dashboard
     path('dashboard/', DashboardView.as_view(), name='dashboard'),
+
+    # Mi Perfil (cualquier usuario autenticado puede ver su propio detalle)
+    path('mi-perfil/', MiPerfilView.as_view(), name='mi_perfil'),
     
     # Empleados
     path('empleados/', EmpleadosListView.as_view(), name='empleados'),
@@ -85,6 +89,7 @@ urlpatterns = [
     # Usuarios
     path('usuarios/', UsuarioListView.as_view(), name='usuarios'),
     path('usuarios/agregar/', UsuarioCreateView.as_view(), name='agregar_usuario'),
+    path('usuarios/<int:pk>/', UsuarioDetailView.as_view(), name='detalle_usuario'),
     path('usuarios/editar/<int:pk>/', UsuarioUpdateView.as_view(), name='editar_usuario'),
     path('usuarios/eliminar/<int:pk>/', UsuarioDeleteView.as_view(), name='eliminar_usuario'),
 

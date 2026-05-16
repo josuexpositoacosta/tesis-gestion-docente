@@ -89,25 +89,25 @@
             <div class="row">
                 <div class="col-md-6 mb-3">
                     <label class="form-label">Nombre del Rol *</label>
-                    <input type="text" name="nombre" class="form-control" value="{{ obj.nombre }}" required>
+                    <input type="text" name="nombre" class="form-control" value="{{ form.nombre.value|default_if_none:'' }}" required>
                 </div>
                 <div class="col-md-6 mb-3">
                     <label class="form-label">Salario Base *</label>
-                    <input type="number" name="salario_base" class="form-control" step="0.01" value="{{ obj.salario_base }}" required>
+                    <input type="number" name="salario_base" class="form-control" step="0.01" min="0" value="{{ form.salario_base.value|default_if_none:''|unlocalize }}" required>
                 </div>
             </div>
             <div class="row">
                 <div class="col-md-6 mb-3">
                     <label class="form-label">Tipo de Empleado *</label>
                     <select name="tipo_empleado" class="form-select" required>
-                        <option value="DOCENTE" {% if obj.tipo_empleado == 'DOCENTE' %}selected{% endif %}>Docente</option>
-                        <option value="NO_DOCENTE" {% if obj.tipo_empleado == 'NO_DOCENTE' %}selected{% endif %}>No Docente</option>
+                        <option value="DOCENTE" {% if form.tipo_empleado.value == 'DOCENTE' %}selected{% endif %}>Docente</option>
+                        <option value="NO_DOCENTE" {% if form.tipo_empleado.value == 'NO_DOCENTE' %}selected{% endif %}>No Docente</option>
                     </select>
                 </div>
                 <div class="col-md-6 mb-3">
                     <label class="form-label">¿Es Cuadro?</label>
                     <div class="form-check mt-2">
-                        <input type="checkbox" name="cuadro" class="form-check-input" id="cuadroCheck" {% if obj.cuadro %}checked{% endif %}>
+                        <input type="checkbox" name="cuadro" class="form-check-input" id="cuadroCheck" {% if form.cuadro.value %}checked{% endif %}>
                         <label class="form-check-label" for="cuadroCheck">Marcar si es posición de dirección</label>
                     </div>
                 </div>

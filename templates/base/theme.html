@@ -96,6 +96,10 @@
             font-weight: 500;
             font-size: 0.95rem;
             line-height: 1.1;
+            max-width: 200px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
         }
         .user-name-text small {
             display: block;
@@ -107,6 +111,13 @@
         @media (max-width: 575px) {
             .user-name-text { display: none; }
             .user-chip { padding: 2px; }
+        }
+        /* El chip es ahora un enlace al perfil del usuario logueado */
+        a.user-chip {
+            text-decoration: none;
+        }
+        a.user-chip:hover .user-name-text {
+            text-decoration: underline;
         }
         
         /* Sidebar */
@@ -144,6 +155,8 @@
             border-radius: 16px;
             box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
             transition: transform 0.2s, box-shadow 0.2s;
+            overflow: hidden;          /* Evita que contenido largo desborde la card */
+            min-width: 0;
         }
         
         .card-custom:hover {
@@ -435,7 +448,7 @@
                     {% if user.is_authenticated %}
                     {% with display_name=user.get_full_name|default:user.username %}
                     <li class="nav-item">
-                        <span class="user-chip" title="{{ display_name }}">
+                        <a class="user-chip" href="{% url 'sistema:mi_perfil' %}" title="Ver mi perfil">
                             <span class="user-avatar" data-name="{{ user.username }}">{{ display_name|slice:":1"|upper }}</span>
                             <span class="user-name-text">
                                 {{ display_name }}
@@ -444,7 +457,7 @@
                                 {% elif es_jefe_area %}<small>Jefe de Área</small>
                                 {% endif %}
                             </span>
-                        </span>
+                        </a>
                     </li>
                     {% endwith %}
                     {% endif %}

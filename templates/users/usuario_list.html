@@ -103,6 +103,9 @@
                         </td>
                         <td style="white-space: nowrap;">
                             <div class="d-inline-flex gap-1">
+                                <a href="{% url 'sistema:detalle_usuario' obj.pk %}" class="btn btn-sm btn-outline-primary-custom" title="Ver detalle">
+                                    <i class="bi bi-eye"></i>
+                                </a>
                                 <a href="{% url 'sistema:editar_usuario' obj.pk %}" class="btn btn-sm btn-outline-warning-custom" title="Editar">
                                     <i class="bi bi-pencil"></i>
                                 </a>
