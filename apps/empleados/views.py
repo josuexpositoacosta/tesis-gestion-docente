@@ -15,7 +15,7 @@ class EmpleadoListView(JefeAreaPermitidoMixin, FiltrarPorAreaMixin, ListView):
     model = Empleado
     template_name = 'empleados/empleado_list.html'
     context_object_name = 'empleados'
-    paginate_by = 25
+    paginate_by = 10
     area_filter_field = 'area'  # Campo para filtrar por área
     
     def get_queryset(self):

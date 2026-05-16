@@ -70,6 +70,69 @@
             </form>
             {% endif %}
 
+            {% if model_name == 'RolTrabajo' %}
+            <form method="get" class="row g-2 align-items-end mb-3">
+                <div class="col-md-5">
+                    <label class="form-label mb-1">Buscar</label>
+                    <input type="text" name="search" class="form-control form-control-sm"
+                           placeholder="Nombre del rol..."
+                           value="{{ search_query }}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label mb-1">Tipo</label>
+                    <select name="tipo_empleado" class="form-select form-select-sm">
+                        <option value="">Todos los tipos</option>
+                        <option value="DOCENTE" {% if tipo_empleado_filter == 'DOCENTE' %}selected{% endif %}>Docente</option>
+                        <option value="NO_DOCENTE" {% if tipo_empleado_filter == 'NO_DOCENTE' %}selected{% endif %}>No Docente</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label mb-1">¿Es Cuadro?</label>
+                    <select name="cuadro" class="form-select form-select-sm">
+                        <option value="">Todos</option>
+                        <option value="si" {% if cuadro_filter == 'si' %}selected{% endif %}>Sí</option>
+                        <option value="no" {% if cuadro_filter == 'no' %}selected{% endif %}>No</option>
+                    </select>
+                </div>
+                <div class="col-md-2 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary btn-sm w-100">
+                        <i class="bi bi-funnel me-1"></i>Filtrar
+                    </button>
+                    <a href="{% url 'sistema:roles' %}" class="btn btn-outline-secondary btn-sm" title="Limpiar filtros">
+                        <i class="bi bi-x-lg"></i>
+                    </a>
+                </div>
+            </form>
+            {% endif %}
+
+            {% if model_name == 'AcademicPeriod' %}
+            <form method="get" class="row g-2 align-items-end mb-3">
+                <div class="col-md-7">
+                    <label class="form-label mb-1">Buscar</label>
+                    <input type="text" name="search" class="form-control form-control-sm"
+                           placeholder="Nombre del período..."
+                           value="{{ search_query }}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label mb-1">Estado</label>
+                    <select name="estado" class="form-select form-select-sm">
+                        <option value="">Todos los estados</option>
+                        <option value="activo" {% if estado_filter == 'activo' %}selected{% endif %}>Activo</option>
+                        <option value="pendiente" {% if estado_filter == 'pendiente' %}selected{% endif %}>Pendiente</option>
+                        <option value="finalizado" {% if estado_filter == 'finalizado' %}selected{% endif %}>Finalizado</option>
+                    </select>
+                </div>
+                <div class="col-md-2 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary btn-sm w-100">
+                        <i class="bi bi-funnel me-1"></i>Filtrar
+                    </button>
+                    <a href="{% url 'sistema:periodos' %}" class="btn btn-outline-secondary btn-sm" title="Limpiar filtros">
+                        <i class="bi bi-x-lg"></i>
+                    </a>
+                </div>
+            </form>
+            {% endif %}
+
             <div class="table-responsive">
                 <table class="table-custom" id="tabla-datos">
                     <thead>

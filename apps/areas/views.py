@@ -21,7 +21,7 @@ class AreaListView(JefeAreaPermitidoMixin, FiltrarPorAreaMixin, ListView):
     model = Area
     template_name = 'areas/area_list.html'
     context_object_name = 'areas'
-    paginate_by = 20
+    paginate_by = 10
 
     def get_queryset(self):
         # El FiltrarPorAreaMixin ya filtra por áreas del usuario

@@ -20,7 +20,7 @@ class SobrecargaListView(JefeAreaPermitidoMixin, FiltrarPorAreaMixin, ListView):
     model = Sobrecarga
     template_name = 'sobrecargas/sobrecarga_list.html'
     context_object_name = 'sobrecargas'
-    paginate_by = 20
+    paginate_by = 10
     area_through_empleado = True  # Filtrar por empleado__area
     
     def get_queryset(self):
@@ -193,7 +193,7 @@ class SobresfuerzoListView(JefeAreaPermitidoMixin, FiltrarPorAreaMixin, ListView
     model = Sobresfuerzo
     template_name = 'sobrecargas/sobresfuerzo_list.html'
     context_object_name = 'sobresfuerzos'
-    paginate_by = 20
+    paginate_by = 10
     area_through_empleado = True  # Filtrar por empleado__area
 
     def get_queryset(self):

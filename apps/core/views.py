@@ -128,7 +128,7 @@ class EmpleadosListView(JefeAreaPermitidoMixin, FiltrarPorAreaMixin, ListView):
     model = Empleado
     template_name = 'empleados/empleado_list.html'
     context_object_name = 'empleados'
-    paginate_by = 25
+    paginate_by = 10
     ordering = ['apellido_1', 'apellido_2', 'nombre']
     area_filter_field = 'area'
 
@@ -363,14 +363,36 @@ class RolTrabajoListView(JefeRRHHRequiredMixin, ListView):
     model = RolTrabajo
     template_name = 'core/lista.html'
     context_object_name = 'object_list'
+    paginate_by = 10
     ordering = ['nombre']
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        search = (self.request.GET.get('search') or '').strip()
+        if search:
+            qs = qs.filter(nombre__icontains=search)
+        tipo = (self.request.GET.get('tipo_empleado') or '').strip()
+        if tipo in ('DOCENTE', 'NO_DOCENTE'):
+            qs = qs.filter(tipo_empleado=tipo)
+        cuadro = (self.request.GET.get('cuadro') or '').strip()
+        if cuadro == 'si':
+            qs = qs.filter(cuadro=True)
+        elif cuadro == 'no':
+            qs = qs.filter(cuadro=False)
+        return qs.order_by('nombre')
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context.update({
-            'titulo': 'Roles de Trabajo', 'icono': 'bi-briefcase', 'model_name': 'RolTrabajo',
-            'export_url': '/export/RolTrabajo/', 'agregar_url': '/roles/agregar/',
-            'campos': ['nombre', 'salario_base', 'tipo_empleado', 'cuadro']
+            'titulo': 'Roles de Trabajo',
+            'icono': 'bi-briefcase',
+            'model_name': 'RolTrabajo',
+            'export_url': '/export/RolTrabajo/',
+            'agregar_url': '/roles/agregar/',
+            'campos': ['nombre', 'salario_base', 'tipo_empleado', 'cuadro'],
+            'search_query': self.request.GET.get('search', ''),
+            'tipo_empleado_filter': self.request.GET.get('tipo_empleado', ''),
+            'cuadro_filter': self.request.GET.get('cuadro', ''),
         })
         return context
 
@@ -440,14 +462,39 @@ class PeriodoListView(JefeRRHHRequiredMixin, ListView):
     model = AcademicPeriod
     template_name = 'core/lista.html'
     context_object_name = 'object_list'
+    paginate_by = 10
     ordering = ['-start_date']
+
+    def get_queryset(self):
+        from datetime import date
+        qs = super().get_queryset()
+
+        search = (self.request.GET.get('search') or '').strip()
+        if search:
+            qs = qs.filter(name__icontains=search)
+
+        estado = (self.request.GET.get('estado') or '').strip()
+        today = date.today()
+        if estado == 'activo':
+            qs = qs.filter(start_date__lte=today, end_date__gte=today)
+        elif estado == 'pendiente':
+            qs = qs.filter(start_date__gt=today)
+        elif estado == 'finalizado':
+            qs = qs.filter(end_date__lt=today)
+
+        return qs.order_by('-start_date')
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context.update({
-            'titulo': 'Períodos Académicos', 'icono': 'bi-calendar', 'model_name': 'AcademicPeriod',
-            'export_url': '/export/AcademicPeriod/', 'agregar_url': '/periodos/agregar/',
-            'campos': ['name', 'start_date', 'end_date', 'presupuesto_total']
+            'titulo': 'Períodos Académicos',
+            'icono': 'bi-calendar',
+            'model_name': 'AcademicPeriod',
+            'export_url': '/export/AcademicPeriod/',
+            'agregar_url': '/periodos/agregar/',
+            'campos': ['name', 'start_date', 'end_date', 'presupuesto_total'],
+            'search_query': self.request.GET.get('search', ''),
+            'estado_filter': self.request.GET.get('estado', ''),
         })
         return context
 
@@ -536,7 +583,7 @@ class PresupuestoListView(JefeRRHHRequiredMixin, ListView):
     model = PresupuestoMensual
     template_name = 'core/lista.html'
     context_object_name = 'object_list'
-    paginate_by = 25
+    paginate_by = 10
     ordering = ['-academic_period', '-month']
 
     MESES_ES = [
@@ -752,7 +799,7 @@ class SobrecargaListView(ListView):
     model = Sobrecarga
     template_name = 'core/lista.html'
     context_object_name = 'object_list'
-    paginate_by = 25
+    paginate_by = 10
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -769,7 +816,7 @@ class SobresfuerzoListView(ListView):
     model = Sobresfuerzo
     template_name = 'core/lista.html'
     context_object_name = 'object_list'
-    paginate_by = 25
+    paginate_by = 10
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)

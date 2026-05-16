@@ -89,7 +89,7 @@ class UsuarioListView(SuperusuarioRequiredMixin, ListView):
     model = User
     template_name = 'users/usuario_list.html'
     context_object_name = 'object_list'
-    paginate_by = 20
+    paginate_by = 10
 
     def get_queryset(self):
         qs = User.objects.select_related('profile').prefetch_related(
