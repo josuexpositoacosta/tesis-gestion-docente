@@ -14,7 +14,7 @@ from apps.empleados.models import Empleado, RolTrabajo
 from apps.areas.models import Area
 from apps.academicos.models import AcademicPeriod, PresupuestoMensual
 from apps.calculo_salarial.models import Sobrecarga, Sobresfuerzo
-from apps.users.decorators import JefeRRHHRequiredMixin, JefeAreaPermitidoMixin, FiltrarPorAreaMixin
+from apps.users.decorators import JefeRRHHRequiredMixin, JefeAreaPermitidoMixin, FiltrarPorAreaMixin, requiere_jefe_rrhh
 
 
 class DashboardView(TemplateView):
@@ -220,7 +220,7 @@ class EmpleadoDetailView(JefeAreaPermitidoMixin, DetailView):
         return context
 
 
-class EmpleadoCreateView(JefeAreaPermitidoMixin, TemplateView):
+class EmpleadoCreateView(JefeRRHHRequiredMixin, TemplateView):
     template_name = 'core/form.html'
 
     def get_context_data(self, **kwargs):
@@ -274,7 +274,7 @@ class EmpleadoCreateView(JefeAreaPermitidoMixin, TemplateView):
         return redirect('sistema:empleados')
 
 
-class EmpleadoEditView(JefeAreaPermitidoMixin, TemplateView):
+class EmpleadoEditView(JefeRRHHRequiredMixin, TemplateView):
     template_name = 'core/form_edit.html'
 
     def get_context_data(self, **kwargs):
@@ -324,6 +324,7 @@ class EmpleadoEditView(JefeAreaPermitidoMixin, TemplateView):
         return redirect('sistema:empleados')
 
 
+@requiere_jefe_rrhh
 def eliminar_empleado(request, pk):
     try:
         empleado = Empleado.objects.get(id=pk)
