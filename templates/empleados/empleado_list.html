@@ -120,22 +120,24 @@
                                     <span class="badge badge-danger-custom">Inactivo</span>
                                 {% endif %}
                             </td>
-                            <td>
-                                <a href="{% url 'sistema:detalle_Empleado' empleado.pk %}" class="btn btn-sm btn-outline-primary-custom" title="Ver detalle">
-                                    <i class="bi bi-eye"></i>
-                                </a>
-                                {% if es_jefe_rrhh %}
-                                <a href="{% url 'sistema:editar_Empleado' empleado.pk %}" class="btn btn-sm btn-outline-warning-custom" title="Editar">
-                                    <i class="bi bi-pencil"></i>
-                                </a>
-                                <button type="button" class="btn btn-sm btn-outline-danger-custom" onclick="eliminarEmpleado('{% url 'sistema:eliminar_Empleado' empleado.pk %}', '{{ empleado.nombre }} {{ empleado.apellido_1 }}')">
-                                    <i class="bi bi-trash"></i>
-                                </button>
-                                {% else %}
-                                <span class="badge badge-secondary-custom ms-2">
-                                    <i class="bi bi-lock"></i> Solo lectura
-                                </span>
-                                {% endif %}
+                            <td style="white-space: nowrap;">
+                                <div class="d-inline-flex gap-1">
+                                    <a href="{% url 'sistema:detalle_Empleado' empleado.pk %}" class="btn btn-sm btn-outline-primary-custom" title="Ver detalle">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                    {% if es_jefe_rrhh %}
+                                    <a href="{% url 'sistema:editar_Empleado' empleado.pk %}" class="btn btn-sm btn-outline-warning-custom" title="Editar">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    <button type="button" class="btn btn-sm btn-outline-danger-custom" onclick="eliminarEmpleado('{% url 'sistema:eliminar_Empleado' empleado.pk %}', '{{ empleado.nombre }} {{ empleado.apellido_1 }}')">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                    {% else %}
+                                    <span class="badge badge-secondary-custom ms-1">
+                                        <i class="bi bi-lock"></i> Solo lectura
+                                    </span>
+                                    {% endif %}
+                                </div>
                             </td>
                         </tr>
                         {% empty %}
