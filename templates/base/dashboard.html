@@ -83,7 +83,12 @@
                             <i class="bi bi-currency-dollar text-info fs-4"></i>
                         </div>
                         <div>
-                            <p class="text-muted mb-0">Presupuesto</p>
+                            <p class="text-muted mb-0">
+                                Presupuesto
+                                {% if presupuesto_periodo_nombre %}
+                                    <small class="d-block text-info">{{ presupuesto_periodo_nombre }}</small>
+                                {% endif %}
+                            </p>
                             <h3 class="mb-0">{{ presupuesto_total|default:"$0" }}</h3>
                         </div>
                     </div>

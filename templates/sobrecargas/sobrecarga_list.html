@@ -8,7 +8,7 @@
                 <p class="mb-0 opacity-75">Gestión de horas extra de docentes</p>
             </div>
             <div class="d-flex gap-2 flex-wrap">
-                {% if user.is_superuser or user.profile.puede_calcular_sobrecarga %}
+                {% if user.is_superuser or user.profile.es_jefe_rrhh %}
                 <form method="post" action="{% url 'sistema:calcular_sobrecarga_mes_actual' %}" class="m-0 form-calcular-confirm"
                       data-titulo="¿Calcular sobrecarga del mes?"
                       data-mensaje="Se calculará la sobrecarga del mes actual para TODOS los trabajadores activos. Los que ya tengan sobrecarga se recalcularán con los datos actuales; los que no, se crearán en 0 horas."
@@ -21,9 +21,6 @@
                     </button>
                 </form>
                 {% endif %}
-                <a href="{% url 'sistema:agregar_Sobrecarga' %}" class="btn btn-light">
-                    <i class="bi bi-plus-circle me-1"></i> Nueva Sobrecarga
-                </a>
             </div>
         </div>
     </div>

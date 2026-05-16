@@ -297,10 +297,8 @@ class JefeAreaPermitidoMixin(LoginRequiredMixin, UserPassesTestMixin):
 
 class CalculadoraSobrecargaRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
     """
-    Mixin que permite acceso a la calculadora de sobrecarga del mes.
-
-    Aceptan: superusuario, Jefe de RRHH (siempre), o cualquier usuario con
-    profile.puede_calcular_sobrecarga = True (toggle del admin).
+    Mixin que permite acceso a la calculadora de sobrecarga / sobresfuerzo
+    del mes. Solo Superusuario y Jefe de RRHH pueden usarla.
     """
     login_url = reverse_lazy('login')
     permission_denied_message = '⛔ No tienes permiso para usar la calculadora de sobrecarga.'
@@ -311,7 +309,7 @@ class CalculadoraSobrecargaRequiredMixin(LoginRequiredMixin, UserPassesTestMixin
             return True
         if not hasattr(user, 'profile'):
             return False
-        return bool(user.profile.es_jefe_rrhh or user.profile.puede_calcular_sobrecarga)
+        return bool(user.profile.es_jefe_rrhh)
 
     def handle_no_permission(self):
         messages.error(self.request, self.permission_denied_message)

@@ -46,13 +46,25 @@ class DashboardView(LoginRequiredMixin, TemplateView):
             context['total_sobrecargas'] = 0
             context['total_sobresfuerzos'] = 0
         
-        # Presupuesto (visible para todos)
-        periodo = AcademicPeriod.objects.last()
+        # Presupuesto: período activo (hoy dentro del rango) o el último agregado.
+        from django.utils import timezone
+        hoy = timezone.now().date()
+        periodo = (
+            AcademicPeriod.objects
+            .filter(start_date__lte=hoy, end_date__gte=hoy)
+            .order_by('-start_date')
+            .first()
+        )
+        if periodo is None:
+            periodo = AcademicPeriod.objects.order_by('-start_date').first()
+
         if periodo:
             context['presupuesto_total'] = f"${periodo.presupuesto_total:,.2f}"
+            context['presupuesto_periodo_nombre'] = periodo.name
         else:
             context['presupuesto_total'] = "$0.00"
-        
+            context['presupuesto_periodo_nombre'] = None
+
         return context
 
 
@@ -78,7 +90,7 @@ def logout_view(request):
     try:
         auth_logout(request)
         messages.success(request, "Has cerrado sesión exitosamente.")
-    except Exception as e:
+    except Exception:
         messages.error(request, "Ha ocurrido un error al cerrar sesión.")
     
     return redirect('login')
@@ -192,7 +204,6 @@ class UsuarioCreateView(SuperusuarioRequiredMixin, CreateView):
         # Configurar el perfil (creado automáticamente por signal).
         profile = user.profile
         profile.rol = self.request.POST.get('rol', 'JEFE_AREA')
-        profile.puede_calcular_sobrecarga = bool(self.request.POST.get('puede_calcular_sobrecarga'))
         areas_ids = [a for a in self.request.POST.getlist('areas_asignadas') if a]
         profile.areas_asignadas.set(areas_ids)
         profile.save()
@@ -231,7 +242,6 @@ class UsuarioUpdateView(SuperusuarioRequiredMixin, UpdateView):
 
         profile = self.object.profile
         profile.rol = self.request.POST.get('rol', 'JEFE_AREA')
-        profile.puede_calcular_sobrecarga = bool(self.request.POST.get('puede_calcular_sobrecarga'))
         areas_ids = [a for a in self.request.POST.getlist('areas_asignadas') if a]
         profile.areas_asignadas.set(areas_ids)
         profile.save()

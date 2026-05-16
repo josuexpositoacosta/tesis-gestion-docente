@@ -8,7 +8,7 @@
                 <p class="mb-0 opacity-75">Gestión de bonificaciones por desempeño</p>
             </div>
             <div class="d-flex gap-2 flex-wrap">
-                {% if user.is_superuser or user.profile.puede_calcular_sobrecarga %}
+                {% if user.is_superuser or user.profile.es_jefe_rrhh %}
                 <form method="post" action="{% url 'sistema:calcular_sobresfuerzo_mes_actual' %}" class="m-0 form-calcular-confirm"
                       data-titulo="¿Calcular sobresfuerzo del mes?"
                       data-mensaje="Se calculará el sobresfuerzo del mes actual para TODOS los trabajadores activos. Los que ya tengan sobresfuerzo se recalcularán con los datos actuales; los que no, se crearán en 0 puntos."
@@ -21,9 +21,6 @@
                     </button>
                 </form>
                 {% endif %}
-                <a href="{% url 'sistema:agregar_Sobresfuerzo' %}" class="btn btn-light">
-                    <i class="bi bi-plus-circle me-1"></i> Nuevo Sobresfuerzo
-                </a>
             </div>
         </div>
     </div>
