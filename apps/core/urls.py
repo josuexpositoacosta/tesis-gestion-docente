@@ -3,7 +3,7 @@ from django.urls import path
 # Vistas genéricas para todas las secciones
 from .views import (
     DashboardView,
-    EmpleadosListView, EmpleadoCreateView, EmpleadoEditView, eliminar_empleado,
+    EmpleadosListView, EmpleadoDetailView, EmpleadoCreateView, EmpleadoEditView, eliminar_empleado,
     RolTrabajoListView, RolTrabajoCreateView, RolTrabajoUpdateView, RolTrabajoDeleteView,
     PeriodoListView, PeriodoCreateView, PeriodoUpdateView, PeriodoDeleteView,
     PresupuestoListView, PresupuestoCreateView, PresupuestoUpdateView, PresupuestoDeleteView,
@@ -39,6 +39,7 @@ urlpatterns = [
     # Empleados
     path('empleados/', EmpleadosListView.as_view(), name='empleados'),
     path('empleados/agregar/', EmpleadoCreateView.as_view(), name='agregar_Empleado'),
+    path('empleados/<int:pk>/', EmpleadoDetailView.as_view(), name='detalle_Empleado'),
     path('empleados/editar/<int:pk>/', EmpleadoEditView.as_view(), name='editar_Empleado'),
     path('empleados/eliminar/<int:pk>/', eliminar_empleado, name='eliminar_Empleado'),
     

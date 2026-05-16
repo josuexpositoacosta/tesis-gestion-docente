@@ -1,0 +1,131 @@
+{% extends "base/theme.html" %}
+
+{% block content %}
+    <div class="page-header fade-in">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h2><i class="bi bi-person-circle me-2"></i>{{ empleado.nombre_completo }}</h2>
+                <p class="mb-0 opacity-75">Detalle del empleado · Expediente #{{ empleado.id_expediente }}</p>
+            </div>
+            <div>
+                {% if es_jefe_rrhh %}
+                <a href="{% url 'sistema:editar_Empleado' empleado.pk %}" class="btn btn-light me-2">
+                    <i class="bi bi-pencil me-1"></i> Editar
+                </a>
+                {% endif %}
+                <a href="{% url 'sistema:empleados' %}" class="btn btn-outline-light">
+                    <i class="bi bi-arrow-left me-1"></i> Volver
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tarjetas de resumen -->
+    <div class="row mb-4 fade-in">
+        <div class="col-md-4">
+            <div class="card-custom">
+                <div class="card-body text-center">
+                    <i class="bi bi-person-badge" style="font-size: 2rem; color: #0d6efd;"></i>
+                    <h5 class="mt-2">{{ empleado.rol_trabajo.nombre }}</h5>
+                    <p class="text-muted mb-0">Cargo</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card-custom">
+                <div class="card-body text-center">
+                    <i class="bi bi-building" style="font-size: 2rem; color: #198754;"></i>
+                    <h5 class="mt-2">{{ empleado.area.count }}</h5>
+                    <p class="text-muted mb-0">Área{{ empleado.area.count|pluralize:"s" }} asignada{{ empleado.area.count|pluralize:"s" }}</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card-custom">
+                <div class="card-body text-center">
+                    {% if empleado.es_activo %}
+                    <i class="bi bi-check-circle" style="font-size: 2rem; color: #16a34a;"></i>
+                    <h5 class="mt-2"><span class="badge badge-success-custom">Activo</span></h5>
+                    {% else %}
+                    <i class="bi bi-x-circle" style="font-size: 2rem; color: #dc2626;"></i>
+                    <h5 class="mt-2"><span class="badge badge-danger-custom">Inactivo</span></h5>
+                    {% endif %}
+                    <p class="text-muted mb-0">Estado</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Datos personales -->
+    <div class="card-custom fade-in mb-4">
+        <div class="card-header">
+            <h5 class="mb-0"><i class="bi bi-person me-2"></i>Datos Personales</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <p><strong>ID Expediente:</strong> <span class="badge badge-secondary-custom">#{{ empleado.id_expediente }}</span></p>
+                    <p><strong>Nombre:</strong> {{ empleado.nombre }}</p>
+                </div>
+                <div class="col-md-6">
+                    <p><strong>Primer Apellido:</strong> {{ empleado.apellido_1 }}</p>
+                    <p><strong>Segundo Apellido:</strong> {{ empleado.apellido_2|default:"—" }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Información del cargo -->
+    <div class="card-custom fade-in mb-4">
+        <div class="card-header">
+            <h5 class="mb-0"><i class="bi bi-briefcase me-2"></i>Cargo / Rol de Trabajo</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <p><strong>Nombre del rol:</strong> <span class="badge badge-primary-custom">{{ empleado.rol_trabajo.nombre }}</span></p>
+                    <p><strong>Tipo:</strong>
+                        {% if empleado.rol_trabajo.tipo_empleado == 'DOCENTE' %}
+                            <span class="badge badge-success-custom">Docente</span>
+                        {% else %}
+                            <span class="badge badge-warning-custom">No Docente</span>
+                        {% endif %}
+                    </p>
+                </div>
+                <div class="col-md-6">
+                    <p><strong>¿Es cuadro?:</strong>
+                        {% if empleado.rol_trabajo.cuadro %}
+                            <span class="badge badge-info-custom">Sí</span>
+                        {% else %}
+                            <span class="badge badge-secondary-custom">No</span>
+                        {% endif %}
+                    </p>
+                    <p><strong>Salario base:</strong> <span class="badge badge-success-custom">${{ empleado.rol_trabajo.salario_base }}</span></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Áreas asignadas -->
+    <div class="card-custom fade-in">
+        <div class="card-header">
+            <h5 class="mb-0"><i class="bi bi-building me-2"></i>Áreas asignadas ({{ empleado.area.count }})</h5>
+        </div>
+        <div class="card-body">
+            {% if empleado.area.all %}
+            <div class="d-flex flex-wrap gap-2">
+                {% for area in empleado.area.all %}
+                <a href="{% url 'sistema:area_detail' area.pk %}" class="badge badge-info-custom text-decoration-none" style="padding: 8px 14px; font-size: 0.95rem;">
+                    <i class="bi bi-building me-1"></i>{{ area.nombre_area }}
+                </a>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="text-center py-4">
+                <i class="bi bi-building-x" style="font-size: 3rem; color: #cbd5e1;"></i>
+                <p class="mt-3 text-muted">Este empleado no tiene áreas asignadas</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}

@@ -1,9 +1,10 @@
 from django.shortcuts import render, redirect
-from django.views.generic import ListView, TemplateView, CreateView, UpdateView, DeleteView
+from django.views.generic import ListView, DetailView, TemplateView, CreateView, UpdateView, DeleteView
 from django.urls import reverse_lazy
 from django.http import HttpResponse
 from django.contrib import messages
 from django.db import transaction
+from django.db.models import Q
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
 import calendar
@@ -103,24 +104,125 @@ def export_excel(request, model_name):
 class EmpleadosListView(JefeAreaPermitidoMixin, FiltrarPorAreaMixin, ListView):
     model = Empleado
     template_name = 'empleados/empleado_list.html'
-    context_object_name = 'object_list'
+    context_object_name = 'empleados'
     paginate_by = 25
-    ordering = ['nombre']
+    ordering = ['apellido_1', 'apellido_2', 'nombre']
     area_filter_field = 'area'
+
+    def get_queryset(self):
+        # FiltrarPorAreaMixin ya restringe a las áreas del usuario si es jefe de área.
+        qs = super().get_queryset().select_related('rol_trabajo').prefetch_related('area')
+
+        search = self.request.GET.get('search', '').strip()
+        if search:
+            qs = qs.filter(
+                Q(nombre__icontains=search)
+                | Q(apellido_1__icontains=search)
+                | Q(apellido_2__icontains=search)
+                | Q(id_expediente__icontains=search)
+                | Q(rol_trabajo__nombre__icontains=search)
+            )
+
+        estado = self.request.GET.get('estado', 'activos')
+        if estado == 'activos':
+            qs = qs.filter(es_activo=True)
+        elif estado == 'inactivos':
+            qs = qs.filter(es_activo=False)
+        # estado == '' (Todos) → no filtra por activo/inactivo
+
+        tipo = self.request.GET.get('tipo_empleado', '').strip()
+        if tipo in ('DOCENTE', 'NO_DOCENTE'):
+            qs = qs.filter(rol_trabajo__tipo_empleado=tipo)
+
+        area_id = self.request.GET.get('area', '').strip()
+        if area_id.isdigit():
+            qs = qs.filter(area__id=int(area_id))
+
+        return qs.distinct().order_by('apellido_1', 'apellido_2', 'nombre')
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        user = self.request.user
+
+        # Flags de permisos (mismo patrón que AreaListView).
+        es_superuser = user.is_superuser
+        es_jefe_rrhh = False
+        es_jefe_area = False
+        areas_permitidas = Area.objects.none()
+        if hasattr(user, 'profile'):
+            es_jefe_rrhh = bool(user.profile.es_jefe_rrhh)
+            es_jefe_area = bool(user.profile.es_jefe_area)
+            if es_jefe_area and not es_jefe_rrhh:
+                areas_permitidas = user.profile.areas_asignadas.all()
+
+        # Opciones del filtro "Área": jefes RRHH/super ven todas, jefes de área solo las suyas.
+        if es_superuser or es_jefe_rrhh:
+            areas_filtro = Area.objects.all().order_by('nombre_area')
+        else:
+            areas_filtro = areas_permitidas.order_by('nombre_area')
+
         context.update({
-            'titulo': 'Empleados', 'icono': 'bi-people', 'model_name': 'Empleado',
-            'export_url': '/export/Empleado/', 'agregar_url': '/empleados/agregar/',
-            'campos': ['id_expediente', 'nombre', 'apellido_1', 'rol', 'tipo', 'estado']
+            'titulo': 'Empleados',
+            'icono': 'bi-people',
+            'model_name': 'Empleado',
+            # Flags de permisos para el template
+            'es_jefe_rrhh': es_superuser or es_jefe_rrhh,
+            'es_jefe_area': es_jefe_area and not (es_superuser or es_jefe_rrhh),
+            'areas_permitidas': areas_permitidas,
+            # Datos para los selects de filtro
+            'areas': areas_filtro,
+            'tipos_empleado': RolTrabajo.TIPO_EMPLEADO_CHOICES,
+            # Valores actuales de los filtros (para mantener seleccionados)
+            'search_query': self.request.GET.get('search', ''),
+            'estado_filter': self.request.GET.get('estado', 'activos'),
+            'tipo_empleado_filter': self.request.GET.get('tipo_empleado', ''),
+            'area_filter': self.request.GET.get('area', ''),
+        })
+        return context
+
+
+class EmpleadoDetailView(JefeAreaPermitidoMixin, DetailView):
+    """Detalle de un empleado (lectura). Restringe el acceso por área:
+    si el usuario es Jefe de Área solo puede abrir empleados de sus áreas
+    asignadas; en caso contrario, 404."""
+    model = Empleado
+    template_name = 'empleados/empleado_detail.html'
+    context_object_name = 'empleado'
+
+    def get_queryset(self):
+        qs = (
+            Empleado.objects
+            .select_related('rol_trabajo')
+            .prefetch_related('area')
+        )
+        user = self.request.user
+        if user.is_superuser:
+            return qs
+        if not hasattr(user, 'profile'):
+            return qs.none()
+        if user.profile.es_jefe_rrhh:
+            return qs
+        if user.profile.es_jefe_area:
+            areas_ids = user.profile.areas_asignadas.values_list('id', flat=True)
+            return qs.filter(area__id__in=areas_ids).distinct()
+        return qs.none()
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        user = self.request.user
+        es_superuser = user.is_superuser
+        es_jefe_rrhh = hasattr(user, 'profile') and user.profile.es_jefe_rrhh
+        es_jefe_area = hasattr(user, 'profile') and user.profile.es_jefe_area
+        context.update({
+            'es_jefe_rrhh': es_superuser or es_jefe_rrhh,
+            'es_jefe_area': es_jefe_area and not (es_superuser or es_jefe_rrhh),
         })
         return context
 
 
 class EmpleadoCreateView(JefeAreaPermitidoMixin, TemplateView):
     template_name = 'core/form.html'
-    
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context.update({
@@ -128,29 +230,53 @@ class EmpleadoCreateView(JefeAreaPermitidoMixin, TemplateView):
             'roles': RolTrabajo.objects.all(), 'areas': Area.objects.all()
         })
         return context
-    
+
     def post(self, request):
+        id_expediente = (request.POST.get('id_expediente') or '').strip()
+        nombre = (request.POST.get('nombre') or '').strip()
+        apellido_1 = (request.POST.get('apellido_1') or '').strip()
+        apellido_2 = (request.POST.get('apellido_2') or '').strip() or None
+        rol_id = (request.POST.get('rol_trabajo') or '').strip()
+
+        if not id_expediente or not nombre or not apellido_1:
+            messages.error(request, "Faltan campos obligatorios: ID Expediente, Nombre y Primer Apellido.")
+            return redirect('sistema:agregar_Empleado')
+
+        if not rol_id.isdigit():
+            messages.error(request, "Debes seleccionar un Rol de Trabajo.")
+            return redirect('sistema:agregar_Empleado')
+
+        if Empleado.objects.filter(id_expediente=id_expediente).exists():
+            messages.error(request, f"Ya existe un empleado con el ID Expediente '{id_expediente}'.")
+            return redirect('sistema:agregar_Empleado')
+
+        rol = RolTrabajo.objects.filter(id=int(rol_id)).first()
+        if rol is None:
+            messages.error(request, "El rol seleccionado no existe.")
+            return redirect('sistema:agregar_Empleado')
+
         try:
-            rol = RolTrabajo.objects.get(id=request.POST.get('rol_trabajo'))
             empleado = Empleado.objects.create(
-                id_expediente=request.POST.get('id_expediente'),
-                nombre=request.POST.get('nombre'),
-                apellido_1=request.POST.get('apellido_1'),
-                apellido_2=request.POST.get('apellido_2') or None,
+                id_expediente=id_expediente,
+                nombre=nombre,
+                apellido_1=apellido_1,
+                apellido_2=apellido_2,
                 rol_trabajo=rol,
-                es_activo=True
+                es_activo=True,
             )
-            areas_ids = request.POST.getlist('areas')
-            empleado.area.set(Area.objects.filter(id__in=areas_ids))
-            messages.success(request, "Empleado creado exitosamente")
+            areas_ids = [int(a) for a in request.POST.getlist('areas') if a.isdigit()]
+            if areas_ids:
+                empleado.area.set(Area.objects.filter(id__in=areas_ids))
+            messages.success(request, "Empleado creado exitosamente.")
         except Exception as e:
-            messages.error(request, f"Error: {str(e)}")
+            messages.error(request, f"Error al crear el empleado: {e}")
+            return redirect('sistema:agregar_Empleado')
         return redirect('sistema:empleados')
 
 
 class EmpleadoEditView(JefeAreaPermitidoMixin, TemplateView):
     template_name = 'core/form_edit.html'
-    
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         empleado = Empleado.objects.get(id=self.kwargs['pk'])
@@ -159,20 +285,42 @@ class EmpleadoEditView(JefeAreaPermitidoMixin, TemplateView):
             'obj': empleado, 'roles': RolTrabajo.objects.all(), 'areas': Area.objects.all()
         })
         return context
-    
+
     def post(self, request, pk):
+        empleado = Empleado.objects.filter(id=pk).first()
+        if empleado is None:
+            messages.error(request, "El empleado no existe.")
+            return redirect('sistema:empleados')
+
+        nombre = (request.POST.get('nombre') or '').strip()
+        apellido_1 = (request.POST.get('apellido_1') or '').strip()
+        rol_id = (request.POST.get('rol_trabajo') or '').strip()
+
+        if not nombre or not apellido_1:
+            messages.error(request, "Nombre y Primer Apellido son obligatorios.")
+            return redirect('sistema:editar_Empleado', pk=pk)
+
+        if not rol_id.isdigit():
+            messages.error(request, "Debes seleccionar un Rol de Trabajo.")
+            return redirect('sistema:editar_Empleado', pk=pk)
+
+        rol = RolTrabajo.objects.filter(id=int(rol_id)).first()
+        if rol is None:
+            messages.error(request, "El rol seleccionado no existe.")
+            return redirect('sistema:editar_Empleado', pk=pk)
+
         try:
-            empleado = Empleado.objects.get(id=pk)
-            empleado.nombre = request.POST.get('nombre')
-            empleado.apellido_1 = request.POST.get('apellido_1')
-            empleado.apellido_2 = request.POST.get('apellido_2') or None
-            empleado.rol_trabajo = RolTrabajo.objects.get(id=request.POST.get('rol_trabajo'))
-            areas_ids = request.POST.getlist('areas')
-            empleado.area.set(Area.objects.filter(id__in=areas_ids))
+            empleado.nombre = nombre
+            empleado.apellido_1 = apellido_1
+            empleado.apellido_2 = (request.POST.get('apellido_2') or '').strip() or None
+            empleado.rol_trabajo = rol
             empleado.save()
-            messages.success(request, "Empleado actualizado exitosamente")
+            areas_ids = [int(a) for a in request.POST.getlist('areas') if a.isdigit()]
+            empleado.area.set(Area.objects.filter(id__in=areas_ids))
+            messages.success(request, "Empleado actualizado exitosamente.")
         except Exception as e:
-            messages.error(request, f"Error: {str(e)}")
+            messages.error(request, f"Error al actualizar: {e}")
+            return redirect('sistema:editar_Empleado', pk=pk)
         return redirect('sistema:empleados')
 
 

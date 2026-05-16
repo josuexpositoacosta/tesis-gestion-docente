@@ -3,12 +3,18 @@
     <div class="page-header fade-in">
         <div class="d-flex justify-content-between align-items-center">
             <div>
-                <h2><i class="bi bi-people me-2"></i>{{ title }}</h2>
+                <h2><i class="bi bi-people me-2"></i>{{ titulo|default:"Empleados" }}</h2>
                 <p class="mb-0 opacity-75">Gestión de empleados del sistema</p>
             </div>
-            <a href="#" class="btn btn-light">
+            {% if es_jefe_rrhh %}
+            <a href="{% url 'sistema:agregar_Empleado' %}" class="btn btn-light">
                 <i class="bi bi-plus-circle me-1"></i> Nuevo Empleado
             </a>
+            {% elif es_jefe_area %}
+            <button class="btn btn-light" disabled title="Solo Jefes de RRHH pueden crear empleados">
+                <i class="bi bi-lock me-1"></i> Nuevo Empleado (Solo RRHH)
+            </button>
+            {% endif %}
         </div>
     </div>
 
@@ -26,7 +32,7 @@
     {% elif es_jefe_area %}
     <div class="alert alert-warning fade-in" role="alert">
         <i class="bi bi-building me-2"></i>
-        <strong>Jefe de Área:</strong> Solo puede visualizar empleados de sus áreas asignadas: 
+        <strong>Jefe de Área:</strong> Solo puede visualizar empleados de sus áreas asignadas:
         {% for area in areas_permitidas %}
         <span class="badge badge-light">{{ area.nombre_area }}</span>{% if not forloop.last %}, {% endif %}
         {% endfor %}
@@ -37,14 +43,14 @@
         <div class="card-header">
             <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
                 <h5 class="mb-0"><i class="bi bi-list me-2"></i>Lista de Empleados</h5>
-                
+
                 <!-- Filtros -->
                 <form method="get" class="d-flex flex-wrap gap-2">
                     <input type="text" name="search" class="form-control form-control-sm" style="width: 180px;" placeholder="Buscar..." value="{{ search_query }}">
                     <select name="estado" class="form-select form-select-sm" style="width: 120px;">
                         <option value="activos" {% if estado_filter == 'activos' %}selected{% endif %}>Activos</option>
                         <option value="inactivos" {% if estado_filter == 'inactivos' %}selected{% endif %}>Inactivos</option>
-                        <option value="">Todos</option>
+                        <option value="" {% if estado_filter == '' %}selected{% endif %}>Todos</option>
                     </select>
                     <select name="tipo_empleado" class="form-select form-select-sm" style="width: 150px;">
                         <option value="">Todos los tipos</option>
@@ -55,22 +61,25 @@
                     <select name="area" class="form-select form-select-sm" style="width: 150px;">
                         <option value="">Todas las áreas</option>
                         {% for area in areas %}
-                            <option value="{{ area.id }}" {% if area_filter == area.id|stringformat:"i" %}selected{% endif %}>{{ area.nombre_area }}</option>
+                            <option value="{{ area.id }}" {% if area_filter == area.id|stringformat:"s" %}selected{% endif %}>{{ area.nombre_area }}</option>
                         {% endfor %}
                     </select>
                     <button type="submit" class="btn btn-primary btn-sm">
                         <i class="bi bi-funnel me-1"></i> Filtrar
                     </button>
+                    <a href="{% url 'sistema:empleados' %}" class="btn btn-outline-secondary btn-sm" title="Limpiar filtros">
+                        <i class="bi bi-x-lg"></i>
+                    </a>
                 </form>
-                
-                <button class="btn btn-success btn-sm">
+
+                <a href="{% url 'sistema:export' 'Empleado' %}" class="btn btn-success btn-sm">
                     <i class="bi bi-file-earmark-excel me-1"></i> Exportar
-                </button>
+                </a>
             </div>
         </div>
         <div class="card-body">
             <div class="table-responsive">
-                <table class="table table-hover" id="tabla-empleados">
+                <table class="table-custom" id="tabla-empleados">
                     <thead>
                         <tr>
                             <th>Expediente</th>
@@ -85,42 +94,48 @@
                     </thead>
                     <tbody>
                         {% for empleado in empleados %}
-                        <tr>
-                            <td><span class="badge bg-secondary">#{{ empleado.id_expediente }}</span></td>
+                        <tr class="fade-in">
+                            <td><span class="badge badge-secondary-custom">#{{ empleado.id_expediente }}</span></td>
                             <td><strong>{{ empleado.nombre }}</strong></td>
                             <td>{{ empleado.apellido_1 }} {{ empleado.apellido_2|default:"" }}</td>
-                            <td><span class="badge bg-primary">{{ empleado.rol_trabajo.nombre }}</span></td>
+                            <td><span class="badge badge-primary-custom">{{ empleado.rol_trabajo.nombre }}</span></td>
                             <td>
                                 {% for area in empleado.area.all %}
-                                    <span class="badge bg-secondary">{{ area.nombre_area }}</span>
+                                    <span class="badge badge-info-custom">{{ area.nombre_area }}</span>
                                 {% empty %}
                                     <span class="text-muted">Sin áreas</span>
                                 {% endfor %}
                             </td>
                             <td>
                                 {% if empleado.rol_trabajo.tipo_empleado == 'DOCENTE' %}
-                                    <span class="badge bg-success">Docente</span>
+                                    <span class="badge badge-success-custom">Docente</span>
                                 {% else %}
-                                    <span class="badge bg-warning">No Docente</span>
+                                    <span class="badge badge-warning-custom">No Docente</span>
                                 {% endif %}
                             </td>
                             <td>
                                 {% if empleado.es_activo %}
-                                    <span class="badge bg-success">Activo</span>
+                                    <span class="badge badge-success-custom">Activo</span>
                                 {% else %}
-                                    <span class="badge bg-danger">Inactivo</span>
+                                    <span class="badge badge-danger-custom">Inactivo</span>
                                 {% endif %}
                             </td>
                             <td>
-                                <a href="#" class="btn btn-sm btn-info" title="Ver">
+                                <a href="{% url 'sistema:detalle_Empleado' empleado.pk %}" class="btn btn-sm btn-outline-primary-custom" title="Ver detalle">
                                     <i class="bi bi-eye"></i>
                                 </a>
-                                <a href="{% url 'sistema:editar_Empleado' empleado.pk %}" class="btn btn-sm btn-warning" title="Editar">
+                                {% if es_jefe_rrhh %}
+                                <a href="{% url 'sistema:editar_Empleado' empleado.pk %}" class="btn btn-sm btn-outline-warning-custom" title="Editar">
                                     <i class="bi bi-pencil"></i>
                                 </a>
-                                <button type="button" class="btn btn-sm btn-danger" onclick="eliminarEmpleado('{% url 'sistema:eliminar_Empleado' empleado.pk %}', '{{ empleado.nombre }} {{ empleado.apellido_1 }}')">
+                                <button type="button" class="btn btn-sm btn-outline-danger-custom" onclick="eliminarEmpleado('{% url 'sistema:eliminar_Empleado' empleado.pk %}', '{{ empleado.nombre }} {{ empleado.apellido_1 }}')">
                                     <i class="bi bi-trash"></i>
                                 </button>
+                                {% else %}
+                                <span class="badge badge-secondary-custom ms-2">
+                                    <i class="bi bi-lock"></i> Solo lectura
+                                </span>
+                                {% endif %}
                             </td>
                         </tr>
                         {% empty %}
@@ -134,12 +149,38 @@
                     </tbody>
                 </table>
             </div>
+
+            <!-- Paginación -->
+            {% if is_paginated %}
+            <div class="d-flex justify-content-between align-items-center mt-4">
+                <span class="text-muted">Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
+                <nav>
+                    <ul class="pagination pagination-sm mb-0">
+                        {% if page_obj.has_previous %}
+                        <li class="page-item"><a class="page-link" href="?page=1" title="Primera">«</a></li>
+                        <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}" title="Anterior">‹</a></li>
+                        {% else %}
+                        <li class="page-item disabled"><span class="page-link">«</span></li>
+                        <li class="page-item disabled"><span class="page-link">‹</span></li>
+                        {% endif %}
+
+                        <li class="page-item active"><span class="page-link">{{ page_obj.number }}</span></li>
+
+                        {% if page_obj.has_next %}
+                        <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}" title="Siguiente">›</a></li>
+                        <li class="page-item"><a class="page-link" href="?page={{ page_obj.paginator.num_pages }}" title="Última">»</a></li>
+                        {% else %}
+                        <li class="page-item disabled"><span class="page-link">›</span></li>
+                        <li class="page-item disabled"><span class="page-link">»</span></li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            </div>
+            {% endif %}
         </div>
     </div>
 
-    <!-- SweetAlert2 ya se carga desde theme.html -->
     <script>
-        // Función global para eliminar
         function eliminarEmpleado(url, nombre) {
             Swal.fire({
                 title: '¿Eliminar empleado?',
