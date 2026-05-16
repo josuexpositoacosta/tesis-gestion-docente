@@ -1,4 +1,5 @@
 {% extends "base/theme.html" %}
+{% load l10n %}
 
 {% block content %}
     <div class="page-header fade-in">
@@ -18,38 +19,90 @@
             <h5 class="mb-0"><i class="bi bi-form-text me-2"></i>Formulario de Área</h5>
         </div>
         <div class="card-body">
+            {% if form.errors or form.non_field_errors %}
+            <div class="alert alert-danger" role="alert">
+                <h6 class="alert-heading mb-2">
+                    <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                    No se pudo guardar. Corrige los siguientes errores:
+                </h6>
+                <ul class="mb-0">
+                    {% for error in form.non_field_errors %}
+                        <li>{{ error }}</li>
+                    {% endfor %}
+                    {% for field in form %}
+                        {% for error in field.errors %}
+                            <li><strong>{{ field.label }}:</strong> {{ error }}</li>
+                        {% endfor %}
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+
+            {% if object %}
+            <div class="alert alert-info" role="alert" id="info-area-actual">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                    <div>
+                        <i class="bi bi-info-circle me-1"></i>
+                        <strong>Estado actual del área:</strong>
+                        <span class="badge badge-primary-custom ms-1" id="badge-empleados">{{ empleados_actuales }}</span>
+                        empleado{{ empleados_actuales|pluralize:"s" }} activo{{ empleados_actuales|pluralize:"s" }}.
+                        {% if disponibles_actuales is not None %}
+                            Cupos libres: <span class="badge badge-success-custom" id="badge-disponibles">{{ disponibles_actuales }}</span>
+                        {% else %}
+                            <span class="badge badge-secondary-custom">Sin límite</span>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="mt-2">
+                    <div class="progress" style="height: 22px;" id="progress-wrapper">
+                        <div class="progress-bar bg-success"
+                             id="progress-ocupacion"
+                             role="progressbar"
+                             style="width: {{ porcentaje_actual|floatformat:'0u' }}%"
+                             data-empleados="{{ empleados_actuales|unlocalize }}"
+                             aria-valuenow="{{ porcentaje_actual|floatformat:'0u' }}"
+                             aria-valuemin="0"
+                             aria-valuemax="100">
+                            <span id="progress-label">{{ empleados_actuales }} / {{ object.max_empleados|default:'∞' }} ({{ porcentaje_actual|floatformat:0 }}%)</span>
+                        </div>
+                    </div>
+                    <small class="text-muted">La barra se actualiza al cambiar el "Máximo de Empleados" abajo.</small>
+                </div>
+            </div>
+            {% endif %}
+
             <form method="post" class="needs-validation" novalidate>
                 {% csrf_token %}
-                
+
                 <div class="row">
                     <div class="col-md-6 mb-3">
                         <label for="id_nombre_area" class="form-label-custom">
                             <i class="bi bi-building me-2"></i>Nombre del Área *
                         </label>
-                        <input type="text" 
-                               class="form-control form-control-custom" 
-                               id="id_nombre_area" 
-                               name="nombre_area" 
-                               value="{{ object.nombre_area|default:'' }}"
+                        <input type="text"
+                               class="form-control form-control-custom"
+                               id="id_nombre_area"
+                               name="nombre_area"
+                               value="{{ form.nombre_area.value|default:'' }}"
                                placeholder="Ej: Departamento de Ingeniería"
                                required
                                maxlength="100">
                         <div class="invalid-feedback">El nombre del área es requerido</div>
                     </div>
-                    
+
                     <div class="col-md-6 mb-3">
                         <label for="id_max_empleados" class="form-label-custom">
                             <i class="bi bi-people me-2"></i>Máximo de Empleados
                         </label>
-                        <input type="number" 
-                               class="form-control form-control-custom" 
-                               id="id_max_empleados" 
-                               name="max_empleados" 
-                               value="{{ object.max_empleados|default:'0' }}"
+                        <input type="number"
+                               class="form-control form-control-custom"
+                               id="id_max_empleados"
+                               name="max_empleados"
+                               value="{{ form.max_empleados.value|default:'0' }}"
                                placeholder="0 = Sin límite"
                                min="0"
                                max="999">
-                        <small class="text-muted">Ingrese 0 para indicar que no hay límite de empleados</small>
+                        <small class="text-muted">Ingrese <strong>0</strong> para indicar que no hay límite de empleados.{% if object %} No puedes bajar el límite por debajo de <strong>{{ empleados_actuales }}</strong> (empleados activos actuales).{% endif %}</small>
                     </div>
                 </div>
 
@@ -81,4 +134,69 @@
             });
         })();
     </script>
+
+    {% if object %}
+    <script>
+    (function() {
+        'use strict';
+        var inputMax = document.getElementById('id_max_empleados');
+        var bar = document.getElementById('progress-ocupacion');
+        var label = document.getElementById('progress-label');
+        var badgeDisp = document.getElementById('badge-disponibles');
+        if (!inputMax || !bar || !label) return;
+
+        var empleados = parseInt(bar.dataset.empleados, 10) || 0;
+
+        function actualizar() {
+            var nuevoMax = parseInt(inputMax.value, 10);
+            if (isNaN(nuevoMax) || nuevoMax < 0) nuevoMax = 0;
+
+            var pct, disp, color;
+            if (nuevoMax === 0) {
+                // Sin límite: barra al 100% en gris
+                pct = 100;
+                disp = '∞';
+                color = 'bg-secondary';
+                label.textContent = empleados + ' empleados (sin límite)';
+            } else {
+                pct = Math.min(100, Math.round((empleados / nuevoMax) * 100));
+                disp = nuevoMax - empleados;
+                if (disp < 0) {
+                    // Caso inválido: el nuevo máximo es menor que los empleados actuales.
+                    color = 'bg-danger';
+                    label.textContent = empleados + ' / ' + nuevoMax + ' — ¡excede el límite!';
+                } else if (pct >= 90) {
+                    color = 'bg-danger';
+                    label.textContent = empleados + ' / ' + nuevoMax + ' (' + pct + '%)';
+                } else if (pct >= 70) {
+                    color = 'bg-warning';
+                    label.textContent = empleados + ' / ' + nuevoMax + ' (' + pct + '%)';
+                } else {
+                    color = 'bg-success';
+                    label.textContent = empleados + ' / ' + nuevoMax + ' (' + pct + '%)';
+                }
+            }
+
+            bar.style.width = pct + '%';
+            bar.setAttribute('aria-valuenow', pct);
+            bar.className = 'progress-bar ' + color;
+
+            if (badgeDisp) {
+                if (disp === '∞') {
+                    badgeDisp.textContent = '∞';
+                    badgeDisp.className = 'badge badge-secondary-custom';
+                } else {
+                    badgeDisp.textContent = disp;
+                    badgeDisp.className = disp < 0
+                        ? 'badge badge-danger-custom'
+                        : 'badge badge-success-custom';
+                }
+            }
+        }
+
+        inputMax.addEventListener('input', actualizar);
+        actualizar();
+    })();
+    </script>
+    {% endif %}
 {% endblock %}

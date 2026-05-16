@@ -1,4 +1,5 @@
 {% extends "base/theme.html" %}
+{% load l10n %}
 
 {% block content %}
     <div class="page-header fade-in">
@@ -81,8 +82,12 @@
                     <p><strong>Progreso:</strong></p>
                     {% if area.max_empleados > 0 %}
                         <div class="progress" style="height: 25px;">
-                            <div class="progress-bar {% if porcentaje_ocupacion >= 90 %}bg-danger{% elif porcentaje_ocupacion >= 70 %}bg-warning{% else %}bg-success{% endif %}" 
-                                 style="width: {{ porcentaje_ocupacion }}%">
+                            <div class="progress-bar {% if porcentaje_ocupacion >= 90 %}bg-danger{% elif porcentaje_ocupacion >= 70 %}bg-warning{% else %}bg-success{% endif %}"
+                                 role="progressbar"
+                                 style="width: {{ porcentaje_ocupacion|floatformat:'0u' }}%"
+                                 aria-valuenow="{{ porcentaje_ocupacion|floatformat:'0u' }}"
+                                 aria-valuemin="0"
+                                 aria-valuemax="100">
                                 {{ total_empleados }} / {{ area.max_empleados }}
                             </div>
                         </div>
