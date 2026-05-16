@@ -132,6 +132,13 @@
                             <span class="badge badge-danger-custom">Inactivo</span>
                         {% endif %}
                     </p>
+                    <p><strong>Permisos especiales:</strong>
+                        {% if usuario.is_superuser or usuario.profile.es_jefe_rrhh or usuario.profile.puede_calcular_sobrecarga %}
+                            <span class="badge badge-info-custom"><i class="bi bi-calculator me-1"></i>Calculadora de Sobrecarga</span>
+                        {% else %}
+                            <span class="text-muted">—</span>
+                        {% endif %}
+                    </p>
                 </div>
             </div>
         </div>

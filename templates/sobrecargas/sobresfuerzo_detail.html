@@ -1,195 +1,153 @@
-<!-- templates/sobrecargas/sobresfuerzo_detail.html -->
-{% extends "base/body.html" %}
-
-{% block contentheader %}
-  <div class="contentheader">
-    <div class="container-fluid">
-      <div class="row mt-2">
-        <div class="col-sm-6">
-          <h1>Detalle de Sobresfuerzo</h1>
-        </div>
-        <div class="col-sm-6">
-          <ol class="breadcrumb float-sm-right">
-            <li class="breadcrumb-item">
-              <a href="">Inicio</a>
-            </li>
-            <li class="breadcrumb-item">
-              <a href="{% url 'sistema:sobresfuerzos' %}">Sobresfuerzos</a>
-            </li>
-            <li class="breadcrumb-item active">Detalle</li>
-          </ol>
-        </div>
-      </div>
-    </div>
-  </div>
-{% endblock %}
+{% extends "base/theme.html" %}
+{% load l10n %}
 
 {% block content %}
-<div class="container-fluid">
-  <div class="row">
-    <div class="col-md-6">
-      <div class="card card-primary">
-        <div class="card-header">
-          <h3 class="card-title">
-            <i class="fas fa-info-circle"></i>
-            Información General
-          </h3>
-          <div class="card-tools">
-            <a href="{% url 'sistema:editar_Sobresfuerzo' sobresfuerzo.pk %}" class="btn btn-warning btn-sm">
-              <i class="fas fa-edit"></i> Editar
+<div class="page-header fade-in">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div>
+            <h2><i class="bi bi-star me-2"></i>Detalle de Sobresfuerzo</h2>
+            <p class="mb-0 opacity-75">
+                {{ sobresfuerzo.empleado.nombre_completo }} —
+                {{ sobresfuerzo.mensual.month|date:"F Y"|capfirst }}
+            </p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{% url 'sistema:editar_Sobresfuerzo' sobresfuerzo.pk %}" class="btn btn-light">
+                <i class="bi bi-pencil me-1"></i> Editar
             </a>
-            <a href="{% url 'sistema:eliminar_Sobresfuerzo' sobresfuerzo.pk %}" class="btn btn-danger btn-sm">
-              <i class="fas fa-trash"></i> Eliminar
+            <a href="{% url 'sistema:sobresfuerzos' %}" class="btn btn-outline-light">
+                <i class="bi bi-arrow-left me-1"></i> Volver
             </a>
-          </div>
         </div>
-        <div class="card-body">
-          <table class="table table-bordered">
-            <tr>
-              <th>Empleado:</th>
-              <td>{{ sobresfuerzo.empleado.nombre_completo }}</td>
-            </tr>
-            <tr>
-              <th>Expediente:</th>
-              <td>{{ sobresfuerzo.empleado.id_expediente }}</td>
-            </tr>
-            <tr>
-              <th>Rol:</th>
-              <td>{{ sobresfuerzo.empleado.rol_trabajo.nombre }}</td>
-            </tr>
-            <tr>
-              <th>Salario Base:</th>
-              <td>{{ sobresfuerzo.sb_display }}</td>
-            </tr>
-            <tr>
-              <th>Es Cuadro:</th>
-              <td>
-                {% if sobresfuerzo.empleado.es_cuadro %}
-                  <span class="badge badge-danger">Sí</span>
-                {% else %}
-                  <span class="badge badge-secondary">No</span>
-                {% endif %}
-              </td>
-            </tr>
-            <tr>
-              <th>Mes:</th>
-              <td>{{ sobresfuerzo.mensual.mes_en_letras }}</td>
-            </tr>
-          </table>
+    </div>
+</div>
+
+<!-- Tarjetas resumen -->
+<div class="row mb-4 fade-in">
+    <div class="col-md-3">
+        <div class="card-custom">
+            <div class="card-body text-center">
+                <i class="bi bi-bar-chart" style="font-size: 1.8rem; color: #2563eb;"></i>
+                <p class="text-muted mb-0 mt-2">TP (Total puntos)</p>
+                <h5 class="mb-0">{{ sobresfuerzo.tp }}</h5>
+            </div>
         </div>
-      </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card-custom">
+            <div class="card-body text-center">
+                <i class="bi bi-cash" style="font-size: 1.8rem; color: #d97706;"></i>
+                <p class="text-muted mb-0 mt-2">SB (Salario base)</p>
+                <h5 class="mb-0">${{ sobresfuerzo.sb|floatformat:2 }}</h5>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card-custom">
+            <div class="card-body text-center">
+                <i class="bi bi-trophy" style="font-size: 1.8rem; color: #0891b2;"></i>
+                <p class="text-muted mb-0 mt-2">C Máxima</p>
+                <h5 class="mb-0">${{ sobresfuerzo.c_maxima|floatformat:2 }}</h5>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card-custom">
+            <div class="card-body text-center">
+                <i class="bi bi-wallet2" style="font-size: 1.8rem; color: #16a34a;"></i>
+                <p class="text-muted mb-0 mt-2">CA (Cuantía Ajustada)</p>
+                <h5 class="mb-0">${{ sobresfuerzo.ca|floatformat:2 }}</h5>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Información del empleado -->
+    <div class="col-md-6 fade-in">
+        <div class="card-custom mb-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-person me-2"></i>Información del Empleado</h5>
+            </div>
+            <div class="card-body">
+                <p><strong>Nombre:</strong> {{ sobresfuerzo.empleado.nombre_completo }}</p>
+                <p><strong>Expediente:</strong> <span class="badge badge-secondary-custom">#{{ sobresfuerzo.empleado.id_expediente }}</span></p>
+                <p><strong>Rol:</strong> <span class="badge badge-primary-custom">{{ sobresfuerzo.empleado.rol_trabajo.nombre }}</span></p>
+                <p><strong>Es Cuadro:</strong>
+                    {% if sobresfuerzo.empleado.es_cuadro %}
+                        <span class="badge badge-info-custom">Sí</span>
+                    {% else %}
+                        <span class="badge badge-secondary-custom">No</span>
+                    {% endif %}
+                </p>
+                <p><strong>Mes:</strong> {{ sobresfuerzo.mensual.month|date:"F Y"|capfirst }}</p>
+                <p class="mb-0"><strong>Salario Base:</strong> ${{ sobresfuerzo.sb|floatformat:2 }}</p>
+            </div>
+        </div>
     </div>
 
-    <div class="col-md-6">
-      <div class="card card-success">
-        <div class="card-header">
-          <h3 class="card-title">
-            <i class="fas fa-calculator"></i>
-            Cálculos Automáticos
-          </h3>
+    <!-- Indicadores -->
+    <div class="col-md-6 fade-in">
+        <div class="card-custom mb-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-graph-up me-2"></i>Indicadores de Evaluación</h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-6">
+                        <div class="border rounded p-2 text-center {% if sobresfuerzo.indicador1 > 0 %}bg-light{% endif %}">
+                            <small class="text-muted d-block">Indicador 1</small>
+                            <strong class="fs-5">{{ sobresfuerzo.indicador1 }}</strong>
+                            <small class="text-muted"> / 40</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="border rounded p-2 text-center {% if sobresfuerzo.indicador2 > 0 %}bg-light{% endif %}">
+                            <small class="text-muted d-block">Indicador 2</small>
+                            <strong class="fs-5">{{ sobresfuerzo.indicador2 }}</strong>
+                            <small class="text-muted"> / 20</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="border rounded p-2 text-center {% if sobresfuerzo.indicador3 > 0 %}bg-light{% endif %}">
+                            <small class="text-muted d-block">Indicador 3</small>
+                            <strong class="fs-5">{{ sobresfuerzo.indicador3 }}</strong>
+                            <small class="text-muted"> / 20</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="border rounded p-2 text-center {% if sobresfuerzo.indicador4 > 0 %}bg-light{% endif %}">
+                            <small class="text-muted d-block">Indicador 4</small>
+                            <strong class="fs-5">{{ sobresfuerzo.indicador4 }}</strong>
+                            <small class="text-muted"> / 20</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-3 text-center">
+                    <strong>Total: {{ sobresfuerzo.tp }} / 100 puntos</strong>
+                </div>
+            </div>
         </div>
-        <div class="card-body">
-          <table class="table table-bordered">
-            <tr>
-              <th>TP (Total Puntos):</th>
-              <td>{{ sobresfuerzo.tp_display }}</td>
-            </tr>
-            <tr>
-              <th>SB (Salario Base):</th>
-              <td>{{ sobresfuerzo.sb_display }}</td>
-            </tr>
-            <tr>
-              <th>C Máxima:</th>
-              <td>{{ sobresfuerzo.c_maxima_display }}</td>
-            </tr>
-            <tr>
-              <th>PA (Porcentaje):</th>
-              <td>{{ sobresfuerzo.pa_display }}</td>
-            </tr>
-            <tr>
-              <th>CA (Cuantía Ajustada):</th>
-              <td>{{ sobresfuerzo.ca_display }}</td>
-            </tr>
-          </table>
-        </div>
-      </div>
     </div>
-  </div>
+</div>
 
-  <div class="row mt-3">
-    <div class="col-md-8">
-      <div class="card card-info">
-        <div class="card-header">
-          <h3 class="card-title">
-            <i class="fas fa-chart-bar"></i>
-            Indicadores de Evaluación
-          </h3>
-        </div>
-        <div class="card-body">
-          <div class="row">
-            <div class="col-md-3 col-sm-6 mb-3">
-              <div class="info-box bg-success">
-                <div class="info-box-content">
-                  <span class="info-box-text">Indicador 1</span>
-                  <span class="info-box-number">{{ sobresfuerzo.indicador1 }}/40</span>
-                </div>
-              </div>
-            </div>
-            <div class="col-md-3 col-sm-6 mb-3">
-              <div class="info-box bg-info">
-                <div class="info-box-content">
-                  <span class="info-box-text">Indicador 2</span>
-                  <span class="info-box-number">{{ sobresfuerzo.indicador2 }}/20</span>
-                </div>
-              </div>
-            </div>
-            <div class="col-md-3 col-sm-6 mb-3">
-              <div class="info-box bg-warning">
-                <div class="info-box-content">
-                  <span class="info-box-text">Indicador 3</span>
-                  <span class="info-box-number">{{ sobresfuerzo.indicador3 }}/20</span>
-                </div>
-              </div>
-            </div>
-            <div class="col-md-3 col-sm-6 mb-3">
-              <div class="info-box bg-danger">
-                <div class="info-box-content">
-                  <span class="info-box-text">Indicador 4</span>
-                  <span class="info-box-number">{{ sobresfuerzo.indicador4 }}/20</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+<!-- Información del presupuesto del mes -->
+<div class="card-custom fade-in">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="bi bi-piggy-bank me-2"></i>Información del Presupuesto Mensual</h5>
     </div>
-
-    <div class="col-md-4">
-      <div class="card card-secondary">
-        <div class="card-header">
-          <h3 class="card-title">
-            <i class="fas fa-money-bill-wave"></i>
-            Información del Presupuesto
-          </h3>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-4">
+                <p><strong>FSP (Asignado):</strong> ${{ sobresfuerzo.mensual.presupuesto_asignadoFSP|floatformat:2 }}</p>
+            </div>
+            <div class="col-md-4">
+                <p><strong>FNE (74%):</strong> ${{ sobresfuerzo.mensual.presupuesto_asignadoFSP|floatformat:2 }}</p>
+            </div>
+            <div class="col-md-4">
+                <p class="mb-0"><strong>Mes:</strong> {{ sobresfuerzo.mensual.month|date:"F Y"|capfirst }}</p>
+            </div>
         </div>
-        <div class="card-body">
-          <table class="table table-sm">
-            <tr>
-              <th>Presupuesto Mensual:</th>
-              <td>${{ sobresfuerzo.mensual.presupuesto_asignadoFSP|floatformat:2 }}</td>
-            </tr>
-            <tr>
-              <th>FNE (74%):</th>
-              <td>${{ sobresfuerzo.mensual.presupuesto_asignadoFSP|floatformat:2 }}</td>
-            </tr>
-            <tr>
-              <th>PA Aplicado:</th>
-              <td>{{ sobresfuerzo.pa_display }}</td>
-            </tr>
-          </table>
-        </div>
-      </div>
     </div>
-  </div>
 </div>
 {% endblock %}

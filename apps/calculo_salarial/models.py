@@ -24,12 +24,16 @@ class Sobresfuerzo(models.Model):
     indicador3 = models.PositiveIntegerField(default=0, verbose_name="Indicador 3")
     indicador4 = models.PositiveIntegerField(default=0, verbose_name="Indicador 4")
 
-    mensual = models.OneToOneField(
-        PresupuestoMensual, 
-        on_delete=models.CASCADE, 
-        related_name="sobresfuerzo", 
+    mensual = models.ForeignKey(
+        PresupuestoMensual,
+        on_delete=models.CASCADE,
+        related_name="sobresfuerzos",
         verbose_name="Presupuesto Mensual"
     )
+
+    class Meta:
+        # Un empleado solo puede tener UN sobresfuerzo por mes (par único).
+        unique_together = (('empleado', 'mensual'),)
 
     def __str__(self):
         return f"Sobresfuerzo de {self.empleado.nombre_completo()} - {self.mensual.month.strftime('%B %Y')}"
@@ -311,12 +315,16 @@ class Sobrecarga(models.Model):
     actividad_14 = models.PositiveIntegerField(
         default=0, verbose_name="Horas Actividad 14"
     )
-    mensual = models.OneToOneField(
-        PresupuestoMensual, 
-        on_delete=models.CASCADE, 
-        related_name="sobrecarga", 
+    mensual = models.ForeignKey(
+        PresupuestoMensual,
+        on_delete=models.CASCADE,
+        related_name="sobrecargas",
         verbose_name="Presupuesto Mensual"
     )
+
+    class Meta:
+        # Un empleado solo puede tener UNA sobrecarga por mes (par único).
+        unique_together = (('empleado', 'mensual'),)
 
     def __str__(self):
         return f"Sobrecarga de {self.empleado.nombre_completo()} - {self.mensual.month.strftime('%B %Y')}"
@@ -424,6 +432,38 @@ class Sobrecarga(models.Model):
     def tpp_display(self):
         return f"${self.tpp:.2f}"
     tpp_display.short_description = "TPP (Total a Pagar)"
+
+    # ============================================================
+    # Helpers de fórmula: devuelven strings con la fórmula sustituida
+    # con los valores reales. Usados por la Calculadora del Mes para
+    # mostrar al usuario CÓMO se llegó al valor (transparencia).
+    # ============================================================
+
+    def thp_formula(self):
+        partes = " + ".join(str(a) for a in self.actividades)
+        return f"{partes} = {self.thp}"
+
+    def hsp_formula(self):
+        base = 57 if self.empleado.es_cuadro else 114
+        tipo = "cuadro" if self.empleado.es_cuadro else "no cuadro"
+        return (
+            f"min(max(0, THP − {base}), 190.6) = "
+            f"min(max(0, {self.thp} − {base}), 190.6) = {self.hsp} ({tipo})"
+        )
+
+    def thc_formula(self):
+        sb = self.empleado.rol_trabajo.salario_base
+        return f"salario_base ÷ 24 ÷ 8 = {sb} ÷ 24 ÷ 8 = ${self.thc:.2f}"
+
+    def csc_formula(self):
+        pfsn = self.calcular_pfsn(self.mensual)
+        return (
+            f"min(PFSN × THC, THC) = "
+            f"min({pfsn:.4f} × {self.thc:.2f}, {self.thc:.2f}) = ${self.csc:.2f}"
+        )
+
+    def tpp_formula(self):
+        return f"CSC × HSP = ${self.csc:.2f} × {self.hsp} = ${self.tpp:.2f}"
 
     def clean(self):
         super().clean()

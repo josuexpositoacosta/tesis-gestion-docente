@@ -42,6 +42,12 @@ class Profile(models.Model):
         verbose_name='Áreas Asignadas',
         help_text='Áreas que este jefe puede gestionar (solo para Jefe de Área)'
     )
+
+    puede_calcular_sobrecarga = models.BooleanField(
+        default=False,
+        verbose_name='Puede usar la calculadora de sobrecarga',
+        help_text='Si está marcado, este usuario puede acceder a la calculadora de sobrecarga del mes (independiente del rol).'
+    )
     
     class Meta:
         verbose_name = 'Perfil de Usuario'

@@ -1,135 +1,167 @@
-<!-- templates/sobrecargas/sobresfuerzo_form.html -->
-{% extends "base/form.html" %}
-{% load widget_tweaks %}
+{% extends "base/theme.html" %}
 
-{% block head_form %}
+{% block content %}
+<div class="page-header fade-in">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h2><i class="bi bi-star me-2"></i>{% if object %}Editar{% else %}Nuevo{% endif %} Sobresfuerzo</h2>
+            <p class="mb-0 opacity-75">Registra los puntos por indicador de un empleado en un mes.</p>
+        </div>
+        <a href="{% url 'sistema:sobresfuerzos' %}" class="btn btn-outline-light">
+            <i class="bi bi-arrow-left me-1"></i> Volver
+        </a>
+    </div>
+</div>
+
+<div class="card-custom fade-in">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="bi bi-pencil-square me-2"></i>Formulario de Sobresfuerzo</h5>
+    </div>
+    <div class="card-body">
+        {% if form.errors or form.non_field_errors %}
+        <div class="alert alert-danger" role="alert">
+            <h6 class="alert-heading mb-2">
+                <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                No se pudo guardar. Corrige los siguientes errores:
+            </h6>
+            <ul class="mb-0">
+                {% for error in form.non_field_errors %}
+                    <li>{{ error }}</li>
+                {% endfor %}
+                {% for field in form %}
+                    {% for error in field.errors %}
+                        <li><strong>{{ field.label }}:</strong> {{ error }}</li>
+                    {% endfor %}
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        <form method="post" class="needs-validation" novalidate>
+            {% csrf_token %}
+
+            <!-- Información básica -->
+            <h6 class="text-muted mb-3"><i class="bi bi-info-circle me-1"></i>Información Básica</h6>
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label for="{{ form.empleado.id_for_label }}" class="form-label">{{ form.empleado.label }} *</label>
+                    {{ form.empleado }}
+                    {% if form.empleado.errors %}
+                        <div class="text-danger small">{{ form.empleado.errors }}</div>
+                    {% endif %}
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label for="{{ form.mensual.id_for_label }}" class="form-label">{{ form.mensual.label }} *</label>
+                    {{ form.mensual }}
+                    {% if form.mensual.errors %}
+                        <div class="text-danger small">{{ form.mensual.errors }}</div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <hr class="my-4">
+
+            <!-- Indicadores -->
+            <h6 class="text-muted mb-3"><i class="bi bi-bar-chart me-1"></i>Indicadores de Evaluación</h6>
+
+            <div class="alert alert-info">
+                <strong>Total de Puntos:</strong>
+                <span id="total-puntos" class="fw-bold">0</span> / 100 puntos posibles
+            </div>
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label for="{{ form.indicador1.id_for_label }}" class="form-label">
+                        {{ form.indicador1.label }}
+                        <small class="text-muted">(Máx: 40)</small>
+                    </label>
+                    {{ form.indicador1 }}
+                    {% if form.indicador1.errors %}
+                        <div class="text-danger small">{{ form.indicador1.errors }}</div>
+                    {% endif %}
+                </div>
+                <div class="col-md-6">
+                    <label for="{{ form.indicador2.id_for_label }}" class="form-label">
+                        {{ form.indicador2.label }}
+                        <small class="text-muted">(Máx: 20)</small>
+                    </label>
+                    {{ form.indicador2 }}
+                    {% if form.indicador2.errors %}
+                        <div class="text-danger small">{{ form.indicador2.errors }}</div>
+                    {% endif %}
+                </div>
+                <div class="col-md-6">
+                    <label for="{{ form.indicador3.id_for_label }}" class="form-label">
+                        {{ form.indicador3.label }}
+                        <small class="text-muted">(Máx: 20)</small>
+                    </label>
+                    {{ form.indicador3 }}
+                    {% if form.indicador3.errors %}
+                        <div class="text-danger small">{{ form.indicador3.errors }}</div>
+                    {% endif %}
+                </div>
+                <div class="col-md-6">
+                    <label for="{{ form.indicador4.id_for_label }}" class="form-label">
+                        {{ form.indicador4.label }}
+                        <small class="text-muted">(Máx: 20)</small>
+                    </label>
+                    {{ form.indicador4 }}
+                    {% if form.indicador4.errors %}
+                        <div class="text-danger small">{{ form.indicador4.errors }}</div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-end gap-2 mt-4">
+                <a href="{% url 'sistema:sobresfuerzos' %}" class="btn btn-outline-secondary">
+                    <i class="bi bi-x-circle me-1"></i> Cancelar
+                </a>
+                <button type="submit" class="btn btn-primary-custom">
+                    <i class="bi bi-save me-1"></i> {% if object %}Guardar Cambios{% else %}Crear Sobresfuerzo{% endif %}
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <script>
-$(document).ready(function() {
-  function calcularTotal() {
-    let total = 0;
-    $('input[id*="indicador"]').each(function() {
-      total += parseInt($(this).val()) || 0;
+(function() {
+    'use strict';
+
+    // Validación Bootstrap
+    var forms = document.querySelectorAll('.needs-validation');
+    Array.prototype.slice.call(forms).forEach(function(form) {
+        form.addEventListener('submit', function(event) {
+            if (!form.checkValidity()) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+            form.classList.add('was-validated');
+        }, false);
     });
-    $('#total-puntos').text(total);
-    
-    if (total > 100) {
-      $('#total-puntos').removeClass('text-success text-warning').addClass('text-danger');
-    } else if (total >= 80) {
-      $('#total-puntos').removeClass('text-danger text-warning').addClass('text-success');
-    } else if (total >= 60) {
-      $('#total-puntos').removeClass('text-danger text-success').addClass('text-warning');
-    } else {
-      $('#total-puntos').removeClass('text-danger text-success text-warning');
+
+    // Suma en vivo de indicadores
+    function calcularTotal() {
+        var total = 0;
+        document.querySelectorAll('input[id^="id_indicador"]').forEach(function(input) {
+            total += parseInt(input.value, 10) || 0;
+        });
+        var span = document.getElementById('total-puntos');
+        if (!span) return;
+        span.textContent = total;
+        span.classList.remove('text-success', 'text-warning', 'text-danger');
+        if (total > 100) {
+            span.classList.add('text-danger');
+        } else if (total >= 80) {
+            span.classList.add('text-success');
+        } else if (total >= 60) {
+            span.classList.add('text-warning');
+        }
     }
-  }
-  
-  $('input[id*="indicador"]').on('input', calcularTotal);
-  calcularTotal();
-});
+    document.querySelectorAll('input[id^="id_indicador"]').forEach(function(input) {
+        input.addEventListener('input', calcularTotal);
+    });
+    calcularTotal();
+})();
 </script>
-{% endblock %}
-
-{% block title_form %}
-  {% if object %}Editar{% else %}Crear{% endif %} Sobresfuerzo
-{% endblock %}
-
-{% block btn_form_sobre %}
-  <a href="{% url 'sistema:sobresfuerzos' %}" class="btn btn-secondary btn-sm">
-    <i class="fas fa-times"></i> Cancelar
-  </a>
-  <button type="submit" class="btn btn-primary btn-sm">
-    <i class="fas fa-save"></i> Guardar
-  </button>
-{% endblock %}
-
-{% block columns %}
-  <tr>
-    <th colspan="2">Información Básica</th>
-  </tr>
-{% endblock %}
-
-{% block rows %}
-  <tr>
-    <td style="width: 50%;">
-      <div class="form-group">
-        <label for="{{ form.empleado.id_for_label }}">{{ form.empleado.label }}</label>
-        {{ form.empleado|add_class:"form-control form-control-sm" }}
-        {% if form.empleado.errors %}
-          <div class="text-danger">{{ form.empleado.errors }}</div>
-        {% endif %}
-      </div>
-    </td>
-    <td style="width: 50%;">
-      <div class="form-group">
-        <label for="{{ form.mensual.id_for_label }}">{{ form.mensual.label }}</label>
-        {{ form.mensual|add_class:"form-control form-control-sm" }}
-        {% if form.mensual.errors %}
-          <div class="text-danger">{{ form.mensual.errors }}</div>
-        {% endif %}
-      </div>
-    </td>
-  </tr>
-  <tr>
-    <th colspan="2">Indicadores de Evaluación</th>
-  </tr>
-  <tr>
-    <td colspan="2">
-      <div class="alert alert-info">
-        <strong>Total de Puntos:</strong> 
-        <span id="total-puntos" class="font-weight-bold">0</span> / 100 puntos posibles
-      </div>
-    </td>
-  </tr>
-  <tr>
-    <td style="width: 50%;">
-      <div class="form-group">
-        <label for="{{ form.indicador1.id_for_label }}">
-          {{ form.indicador1.label }}
-          <small class="text-muted">(Máx: 40)</small>
-        </label>
-        {{ form.indicador1|add_class:"form-control form-control-sm" }}
-        {% if form.indicador1.errors %}
-          <div class="text-danger">{{ form.indicador1.errors }}</div>
-        {% endif %}
-      </div>
-    </td>
-    <td style="width: 50%;">
-      <div class="form-group">
-        <label for="{{ form.indicador2.id_for_label }}">
-          {{ form.indicador2.label }}
-          <small class="text-muted">(Máx: 20)</small>
-        </label>
-        {{ form.indicador2|add_class:"form-control form-control-sm" }}
-        {% if form.indicador2.errors %}
-          <div class="text-danger">{{ form.indicador2.errors }}</div>
-        {% endif %}
-      </div>
-    </td>
-  </tr>
-  <tr>
-    <td style="width: 50%;">
-      <div class="form-group">
-        <label for="{{ form.indicador3.id_for_label }}">
-          {{ form.indicador3.label }}
-          <small class="text-muted">(Máx: 20)</small>
-        </label>
-        {{ form.indicador3|add_class:"form-control form-control-sm" }}
-        {% if form.indicador3.errors %}
-          <div class="text-danger">{{ form.indicador3.errors }}</div>
-        {% endif %}
-      </div>
-    </td>
-    <td style="width: 50%;">
-      <div class="form-group">
-        <label for="{{ form.indicador4.id_for_label }}">
-          {{ form.indicador4.label }}
-          <small class="text-muted">(Máx: 20)</small>
-        </label>
-        {{ form.indicador4|add_class:"form-control form-control-sm" }}
-        {% if form.indicador4.errors %}
-          <div class="text-danger">{{ form.indicador4.errors }}</div>
-        {% endif %}
-      </div>
-    </td>
-  </tr>
 {% endblock %}

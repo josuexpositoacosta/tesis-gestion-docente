@@ -7,14 +7,16 @@ from .views import (
     RolTrabajoListView, RolTrabajoCreateView, RolTrabajoUpdateView, RolTrabajoDeleteView,
     PeriodoListView, PeriodoCreateView, PeriodoUpdateView, PeriodoDeleteView,
     PresupuestoListView, PresupuestoCreateView, PresupuestoUpdateView, PresupuestoDeleteView,
-    SobrecargaListView, SobresfuerzoListView,
     export_excel
 )
 
-# Vistas de Sobrecargas y Sobresfuerzos (CRUD completo)
+# Vistas de Sobrecargas y Sobresfuerzos: usamos las de calculo_salarial
+# (no las genéricas de core/views.py) porque renderizan templates
+# específicos con todos los botones del flujo.
 from apps.calculo_salarial.views import (
-    SobrecargaCreateView, SobrecargaDetailView, SobrecargaUpdateView, SobrecargaDeleteView,
-    SobresfuerzoCreateView, SobresfuerzoDetailView, SobresfuerzoUpdateView, SobresfuerzoDeleteView
+    SobrecargaListView, SobrecargaCreateView, SobrecargaDetailView, SobrecargaUpdateView, SobrecargaDeleteView,
+    SobresfuerzoListView, SobresfuerzoCreateView, SobresfuerzoDetailView, SobresfuerzoUpdateView, SobresfuerzoDeleteView,
+    CalcularSobrecargaMesActualView,
 )
 
 # Vistas de Áreas (con más funcionalidades)
@@ -73,6 +75,7 @@ urlpatterns = [
     path('presupuestos/eliminar/<int:pk>/', PresupuestoDeleteView.as_view(), name='eliminar_Presupuesto'),
     
     # Sobrecargas (CRUD completo)
+    path('sobrecargas/calcular-mes-actual/', CalcularSobrecargaMesActualView.as_view(), name='calcular_sobrecarga_mes_actual'),
     path('sobrecargas/', SobrecargaListView.as_view(), name='sobrecargas'),
     path('sobrecargas/crear/', SobrecargaCreateView.as_view(), name='agregar_Sobrecarga'),
     path('sobrecargas/<int:pk>/', SobrecargaDetailView.as_view(), name='detalle_Sobrecarga'),

@@ -124,6 +124,24 @@
                 </div>
             </div>
 
+            <hr class="my-4">
+
+            <h5 class="mb-3"><i class="bi bi-calculator me-2"></i>Permisos Especiales</h5>
+
+            <div class="row">
+                <div class="col-md-12 mb-3">
+                    <div class="form-check">
+                        <input type="checkbox" name="puede_calcular_sobrecarga" class="form-check-input"
+                               id="calcSobrecargaCheck"
+                               {% if object.profile.puede_calcular_sobrecarga %}checked{% endif %}>
+                        <label class="form-check-label" for="calcSobrecargaCheck">
+                            <strong>Puede usar la calculadora de sobrecarga del mes</strong>
+                        </label>
+                        <div><small class="text-muted">Activa la herramienta que calcula y muestra el desglose de sobrecarga para todos los empleados de un mes. Los Jefes de RRHH la tienen siempre disponible; este flag la abre a otros usuarios.</small></div>
+                    </div>
+                </div>
+            </div>
+
             <div class="mt-4">
                 <button type="submit" class="btn btn-primary-custom">
                     <i class="bi bi-save me-2"></i>{% if es_edicion %}Guardar Cambios{% else %}Crear Usuario{% endif %}

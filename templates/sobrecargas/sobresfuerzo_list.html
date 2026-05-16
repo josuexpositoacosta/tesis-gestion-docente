@@ -60,7 +60,7 @@
                             <th>Mes</th>
                             <th>Puntos</th>
                             <th>Cuantía Máxima</th>
-                            <th>Cuantía Ajustada</th>
+                            <th>Salario a Cobrar (CA)</th>
                             <th>Acciones</th>
                         </tr>
                     </thead>
@@ -74,20 +74,22 @@
                                 <span class="badge badge-primary-custom">{{ sobresfuerzo.tp }} pts</span>
                                 <small class="text-muted">({{ sobresfuerzo.indicador1 }}/40, {{ sobresfuerzo.indicador2 }}/20, {{ sobresfuerzo.indicador3 }}/20, {{ sobresfuerzo.indicador4 }}/20)</small>
                             </td>
-                            <td><span class="badge badge-success-custom">${{ sobresfuerzo.c_maxima }}</span></td>
-                            <td><span class="badge badge-success-custom">${{ sobresfuerzo.ca }}</span></td>
-                            <td>
-                                <a href="{% url 'sistema:detalle_Sobresfuerzo' sobresfuerzo.pk %}" class="btn btn-sm btn-outline-primary-custom" title="Ver detalle">
-                                    <i class="bi bi-eye"></i>
-                                </a>
-                                <a href="{% url 'sistema:editar_Sobresfuerzo' sobresfuerzo.pk %}" class="btn btn-sm btn-outline-warning-custom" title="Editar">
-                                    <i class="bi bi-pencil"></i>
-                                </a>
-                                <button type="button" class="btn btn-sm btn-outline-danger-custom" 
-                                        onclick="confirmarEliminar('{% url 'sistema:eliminar_Sobresfuerzo' sobresfuerzo.pk %}', '{{ sobresfuerzo.empleado.nombre_completo }}')"
-                                        title="Eliminar">
-                                    <i class="bi bi-trash"></i>
-                                </button>
+                            <td><span class="badge badge-info-custom">${{ sobresfuerzo.c_maxima|floatformat:2 }}</span></td>
+                            <td><strong class="text-success">${{ sobresfuerzo.ca|floatformat:2 }}</strong></td>
+                            <td style="white-space: nowrap;">
+                                <div class="d-inline-flex gap-1">
+                                    <a href="{% url 'sistema:detalle_Sobresfuerzo' sobresfuerzo.pk %}" class="btn btn-sm btn-outline-primary-custom" title="Ver detalle">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                    <a href="{% url 'sistema:editar_Sobresfuerzo' sobresfuerzo.pk %}" class="btn btn-sm btn-outline-warning-custom" title="Editar">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    <button type="button" class="btn btn-sm btn-outline-danger-custom"
+                                            onclick="confirmarEliminar('{% url 'sistema:eliminar_Sobresfuerzo' sobresfuerzo.pk %}', '{{ sobresfuerzo.empleado.nombre_completo }}')"
+                                            title="Eliminar">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </div>
                             </td>
                         </tr>
                         {% empty %}

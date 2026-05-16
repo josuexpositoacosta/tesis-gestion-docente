@@ -192,6 +192,7 @@ class UsuarioCreateView(SuperusuarioRequiredMixin, CreateView):
         # Configurar el perfil (creado automáticamente por signal).
         profile = user.profile
         profile.rol = self.request.POST.get('rol', 'JEFE_AREA')
+        profile.puede_calcular_sobrecarga = bool(self.request.POST.get('puede_calcular_sobrecarga'))
         areas_ids = [a for a in self.request.POST.getlist('areas_asignadas') if a]
         profile.areas_asignadas.set(areas_ids)
         profile.save()
@@ -230,6 +231,7 @@ class UsuarioUpdateView(SuperusuarioRequiredMixin, UpdateView):
 
         profile = self.object.profile
         profile.rol = self.request.POST.get('rol', 'JEFE_AREA')
+        profile.puede_calcular_sobrecarga = bool(self.request.POST.get('puede_calcular_sobrecarga'))
         areas_ids = [a for a in self.request.POST.getlist('areas_asignadas') if a]
         profile.areas_asignadas.set(areas_ids)
         profile.save()

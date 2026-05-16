@@ -1,15 +1,19 @@
 # apps/sobrecargas/views.py
 from django.shortcuts import render, get_object_or_404, redirect
-from django.views.generic import ListView, DetailView, CreateView, UpdateView, DeleteView
-from django.urls import reverse_lazy
+from django.views.generic import (
+    ListView, DetailView, CreateView, UpdateView, DeleteView, View,
+)
+from django.urls import reverse_lazy, reverse
 from django.contrib import messages
 from django.db.models import Q
 from .models import Sobrecarga, Sobresfuerzo
 from .forms import SobrecargaForm, SobresfuerzoForm
-from apps.users.decorators import JefeAreaPermitidoMixin, FiltrarPorAreaMixin
-import pandas as pd
-from django.http import HttpResponse
-from io import BytesIO
+from apps.empleados.models import Empleado
+from apps.users.decorators import (
+    JefeAreaPermitidoMixin,
+    FiltrarPorAreaMixin,
+    CalculadoraSobrecargaRequiredMixin,
+)
 
 # Vistas para Sobrecarga
 class SobrecargaListView(JefeAreaPermitidoMixin, FiltrarPorAreaMixin, ListView):
@@ -41,7 +45,7 @@ class SobrecargaListView(JefeAreaPermitidoMixin, FiltrarPorAreaMixin, ListView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        from academicos.models import PresupuestoMensual
+        from apps.academicos.models import PresupuestoMensual
         
         context.update({
             'search_query': self.request.GET.get('search', ''),
@@ -129,7 +133,7 @@ class SobresfuerzoListView(JefeAreaPermitidoMixin, FiltrarPorAreaMixin, ListView
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        from academicos.models import PresupuestoMensual
+        from apps.academicos.models import PresupuestoMensual
         
         context.update({
             'search_query': self.request.GET.get('search', ''),
@@ -186,3 +190,93 @@ class SobresfuerzoDeleteView(JefeAreaPermitidoMixin, FiltrarPorAreaMixin, Delete
     def delete(self, request, *args, **kwargs):
         messages.success(self.request, 'Sobresfuerzo eliminado exitosamente.')
         return super().delete(request, *args, **kwargs)
+
+
+# ===========================================================
+# CALCULADORA DE SOBRECARGA DEL MES
+# ===========================================================
+
+def _empleados_sin_sobrecarga_para_usuario(user, mes):
+    """Devuelve el queryset de empleados activos que NO tienen Sobrecarga
+    para el mes dado, filtrado por las áreas que el usuario puede ver."""
+    if mes is None:
+        return Empleado.objects.none()
+    ids_con_sobrecarga = Sobrecarga.objects.filter(mensual=mes).values_list(
+        'empleado_id', flat=True
+    )
+    qs = (
+        Empleado.objects
+        .filter(es_activo=True)
+        .exclude(id__in=ids_con_sobrecarga)
+        .select_related('rol_trabajo')
+    )
+    if user.is_superuser:
+        return qs.order_by('apellido_1', 'apellido_2', 'nombre')
+    if hasattr(user, 'profile'):
+        if user.profile.es_jefe_rrhh:
+            return qs.order_by('apellido_1', 'apellido_2', 'nombre')
+        if user.profile.es_jefe_area:
+            areas_ids = user.profile.areas_asignadas.values_list('id', flat=True)
+            return qs.filter(area__id__in=areas_ids).distinct().order_by(
+                'apellido_1', 'apellido_2', 'nombre'
+            )
+    return qs.order_by('apellido_1', 'apellido_2', 'nombre')
+
+
+class CalcularSobrecargaMesActualView(CalculadoraSobrecargaRequiredMixin, View):
+    """POST: calcula la sobrecarga del MES CALENDARIO ACTUAL para todos los
+    empleados activos del área permitida.
+
+    - Si un empleado NO tiene Sobrecarga del mes actual → se le crea una con
+      todas las actividades en 0.
+    - Si TODOS ya tienen sobrecarga → no crea nada, pero igual muestra un
+      mensaje informativo (los TPP, CSC, etc. son @property en tiempo real
+      y reflejan cualquier cambio automáticamente).
+
+    Siempre redirige al listado de sobrecargas con el filtro del mes actual.
+    """
+
+    def post(self, request, *args, **kwargs):
+        from apps.academicos.models import PresupuestoMensual
+        from datetime import date
+
+        today = date.today()
+        mes = PresupuestoMensual.objects.filter(
+            month__year=today.year, month__month=today.month
+        ).first()
+
+        if mes is None:
+            messages.error(
+                request,
+                f'No existe un presupuesto mensual para el mes actual '
+                f'({today.strftime("%B %Y").capitalize()}). '
+                f'Crea primero el período académico que lo incluya.'
+            )
+            return redirect('sistema:sobrecargas')
+
+        nombre_mes = mes.month.strftime('%B %Y').capitalize()
+
+        empleados = _empleados_sin_sobrecarga_para_usuario(request.user, mes)
+        nuevos = [Sobrecarga(empleado=e, mensual=mes) for e in empleados]
+        total_existentes = Sobrecarga.objects.filter(mensual=mes).count()
+
+        if nuevos:
+            Sobrecarga.objects.bulk_create(nuevos)
+            messages.success(
+                request,
+                f'✅ Sobrecarga calculada para {nombre_mes}: se crearon '
+                f'{len(nuevos)} sobrecarga{"s" if len(nuevos) != 1 else ""} '
+                f'nueva{"s" if len(nuevos) != 1 else ""} en 0 horas '
+                f'(total del mes: {total_existentes + len(nuevos)}). '
+                f'Edita cada una para registrar las horas trabajadas.'
+            )
+        else:
+            messages.info(
+                request,
+                f'🔄 Recálculo completado para {nombre_mes}: todos los '
+                f'{total_existentes} empleados activos ya tenían sobrecarga. '
+                f'Los valores (THP, HSP, TPP, etc.) se han actualizado con '
+                f'los datos actuales del mes.'
+            )
+
+        return redirect(f"{reverse('sistema:sobrecargas')}?mes={mes.pk}")

@@ -1,142 +1,158 @@
-<!-- templates/sobrecargas/sobrecarga_detail.html -->
-{% extends "base/body.html" %}
-
-{% block contentheader %}
-  <div class="contentheader">
-    <div class="container-fluid">
-      <div class="row mt-2">
-        <div class="col-sm-6">
-          <h1>Detalle de Sobrecarga</h1>
-        </div>
-        <div class="col-sm-6">
-          <ol class="breadcrumb float-sm-right">
-            <li class="breadcrumb-item">
-              <a href="">Inicio</a>
-            </li>
-            <li class="breadcrumb-item">
-              <a href="{% url 'sistema:sobrecargas' %}">Sobrecargas</a>
-            </li>
-            <li class="breadcrumb-item active">Detalle</li>
-          </ol>
-        </div>
-      </div>
-    </div>
-  </div>
-{% endblock %}
+{% extends "base/theme.html" %}
+{% load l10n %}
 
 {% block content %}
-<div class="container-fluid">
-  <div class="row">
-    <div class="col-md-6">
-      <div class="card card-primary">
-        <div class="card-header">
-          <h3 class="card-title">
-            <i class="fas fa-info-circle"></i>
-            Información General
-          </h3>
-          <div class="card-tools">
-            <a href="{% url 'sistema:editar_Sobrecarga' sobrecarga.pk %}" class="btn btn-warning btn-sm">
-              <i class="fas fa-edit"></i> Editar
-            </a>
-            <a href="{% url 'sistema:eliminar_Sobrecarga' sobrecarga.pk %}" class="btn btn-danger btn-sm">
-              <i class="fas fa-trash"></i> Eliminar
-            </a>
-          </div>
+<div class="page-header fade-in">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div>
+            <h2><i class="bi bi-clock-history me-2"></i>Detalle de Sobrecarga</h2>
+            <p class="mb-0 opacity-75">
+                {{ sobrecarga.empleado.nombre_completo }} —
+                {{ sobrecarga.mensual.month|date:"F Y"|capfirst }}
+            </p>
         </div>
-        <div class="card-body">
-          <table class="table table-bordered">
-            <tr>
-              <th>Empleado:</th>
-              <td>{{ sobrecarga.empleado.nombre_completo }}</td>
-            </tr>
-            <tr>
-              <th>Expediente:</th>
-              <td>{{ sobrecarga.empleado.id_expediente }}</td>
-            </tr>
-            <tr>
-              <th>Rol:</th>
-              <td>{{ sobrecarga.empleado.rol_trabajo.nombre }}</td>
-            </tr>
-            <tr>
-              <th>Es Cuadro:</th>
-              <td>
-                {% if sobrecarga.empleado.es_cuadro %}
-                  <span class="badge badge-danger">Sí</span>
-                {% else %}
-                  <span class="badge badge-secondary">No</span>
-                {% endif %}
-              </td>
-            </tr>
-            <tr>
-              <th>Mes:</th>
-              <td>{{ sobrecarga.mensual.mes_en_letras }}</td>
-            </tr>
-          </table>
+        <div class="d-flex gap-2">
+            <a href="{% url 'sistema:editar_Sobrecarga' sobrecarga.pk %}" class="btn btn-light">
+                <i class="bi bi-pencil me-1"></i> Editar
+            </a>
+            <a href="{% url 'sistema:sobrecargas' %}" class="btn btn-outline-light">
+                <i class="bi bi-arrow-left me-1"></i> Volver
+            </a>
         </div>
-      </div>
+    </div>
+</div>
+
+<!-- Tarjetas resumen -->
+<div class="row mb-4 fade-in">
+    <div class="col-md-3">
+        <div class="card-custom">
+            <div class="card-body text-center">
+                <i class="bi bi-clock" style="font-size: 1.8rem; color: #2563eb;"></i>
+                <p class="text-muted mb-0 mt-2">THP (Total horas)</p>
+                <h5 class="mb-0">{{ sobrecarga.thp }} h</h5>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card-custom">
+            <div class="card-body text-center">
+                <i class="bi bi-stopwatch" style="font-size: 1.8rem; color: #d97706;"></i>
+                <p class="text-muted mb-0 mt-2">HSP (Sobrecarga)</p>
+                <h5 class="mb-0">{{ sobrecarga.hsp }} h</h5>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card-custom">
+            <div class="card-body text-center">
+                <i class="bi bi-cash-coin" style="font-size: 1.8rem; color: #0891b2;"></i>
+                <p class="text-muted mb-0 mt-2">THC (Tarifa hora)</p>
+                <h5 class="mb-0">${{ sobrecarga.thc|floatformat:2 }}</h5>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card-custom">
+            <div class="card-body text-center">
+                <i class="bi bi-wallet2" style="font-size: 1.8rem; color: #16a34a;"></i>
+                <p class="text-muted mb-0 mt-2">TPP (Total a pagar)</p>
+                <h5 class="mb-0">${{ sobrecarga.tpp|floatformat:2 }}</h5>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Información del empleado -->
+    <div class="col-md-6 fade-in">
+        <div class="card-custom mb-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-person me-2"></i>Información del Empleado</h5>
+            </div>
+            <div class="card-body">
+                <p><strong>Nombre:</strong> {{ sobrecarga.empleado.nombre_completo }}</p>
+                <p><strong>Expediente:</strong> <span class="badge badge-secondary-custom">#{{ sobrecarga.empleado.id_expediente }}</span></p>
+                <p><strong>Rol:</strong> <span class="badge badge-primary-custom">{{ sobrecarga.empleado.rol_trabajo.nombre }}</span></p>
+                <p><strong>Es Cuadro:</strong>
+                    {% if sobrecarga.empleado.es_cuadro %}
+                        <span class="badge badge-info-custom">Sí</span>
+                    {% else %}
+                        <span class="badge badge-secondary-custom">No</span>
+                    {% endif %}
+                </p>
+                <p><strong>Mes:</strong> {{ sobrecarga.mensual.month|date:"F Y"|capfirst }}</p>
+                <p class="mb-0"><strong>Salario Base:</strong> ${{ sobrecarga.empleado.rol_trabajo.salario_base|floatformat:2 }}</p>
+            </div>
+        </div>
     </div>
 
-    <div class="col-md-6">
-      <div class="card card-success">
-        <div class="card-header">
-          <h3 class="card-title">
-            <i class="fas fa-calculator"></i>
-            Cálculos Automáticos
-          </h3>
+    <!-- Desglose del cálculo con fórmulas -->
+    <div class="col-md-6 fade-in">
+        <div class="card-custom mb-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-calculator me-2"></i>Cálculo Detallado</h5>
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-sm mb-0">
+                    <tbody>
+                        <tr>
+                            <td><strong>THP</strong><br><small class="text-muted">Total horas profesor</small></td>
+                            <td class="text-end"><span class="badge badge-primary-custom fs-6">{{ sobrecarga.thp }} h</span></td>
+                        </tr>
+                        <tr>
+                            <td colspan="2"><code class="small">{{ sobrecarga.thp_formula }}</code></td>
+                        </tr>
+                        <tr class="table-light">
+                            <td><strong>HSP</strong><br><small class="text-muted">Horas de sobrecarga</small></td>
+                            <td class="text-end"><span class="badge badge-warning-custom fs-6">{{ sobrecarga.hsp }} h</span></td>
+                        </tr>
+                        <tr class="table-light">
+                            <td colspan="2"><code class="small">{{ sobrecarga.hsp_formula }}</code></td>
+                        </tr>
+                        <tr>
+                            <td><strong>THC</strong><br><small class="text-muted">Tarifa horaria</small></td>
+                            <td class="text-end"><span class="badge badge-info-custom fs-6">${{ sobrecarga.thc|floatformat:2 }}</span></td>
+                        </tr>
+                        <tr>
+                            <td colspan="2"><code class="small">{{ sobrecarga.thc_formula }}</code></td>
+                        </tr>
+                        <tr class="table-light">
+                            <td><strong>CSC</strong><br><small class="text-muted">Coef. por categoría</small></td>
+                            <td class="text-end"><span class="badge badge-secondary-custom fs-6">${{ sobrecarga.csc|floatformat:2 }}</span></td>
+                        </tr>
+                        <tr class="table-light">
+                            <td colspan="2"><code class="small">{{ sobrecarga.csc_formula }}</code></td>
+                        </tr>
+                        <tr class="table-success">
+                            <td><strong>TPP</strong><br><small class="text-muted">Total a pagar</small></td>
+                            <td class="text-end"><span class="badge badge-success-custom fs-6">${{ sobrecarga.tpp|floatformat:2 }}</span></td>
+                        </tr>
+                        <tr class="table-success">
+                            <td colspan="2"><code class="small">{{ sobrecarga.tpp_formula }}</code></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
         </div>
-        <div class="card-body">
-          <table class="table table-bordered">
-            <tr>
-              <th>THP (Total Horas):</th>
-              <td>{{ sobrecarga.thp_display }}</td>
-            </tr>
-            <tr>
-              <th>HSP (Horas Sobrecarga):</th>
-              <td>{{ sobrecarga.hsp_display }}</td>
-            </tr>
-            <tr>
-              <th>THC (Tarifa Horaria):</th>
-              <td>{{ sobrecarga.thc_display }}</td>
-            </tr>
-            <tr>
-              <th>CSC (Coeficiente):</th>
-              <td>{{ sobrecarga.csc_display }}</td>
-            </tr>
-            <tr>
-              <th>TPP (Total a Pagar):</th>
-              <td>{{ sobrecarga.tpp_display }}</td>
-            </tr>
-          </table>
-        </div>
-      </div>
     </div>
-  </div>
+</div>
 
-  <div class="row mt-3">
-    <div class="col-12">
-      <div class="card card-info">
-        <div class="card-header">
-          <h3 class="card-title">
-            <i class="fas fa-tasks"></i>
-            Horas por Actividad
-          </h3>
-        </div>
-        <div class="card-body">
-          <div class="row">
+<!-- Horas por actividad -->
+<div class="card-custom fade-in">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="bi bi-list-task me-2"></i>Horas por Actividad</h5>
+    </div>
+    <div class="card-body">
+        <div class="row g-3">
             {% for actividad in sobrecarga.actividades %}
-              <div class="col-md-2 col-sm-4 mb-3">
-                <div class="info-box">
-                  <div class="info-box-content">
-                    <span class="info-box-text">Actividad {{ forloop.counter }}</span>
-                    <span class="info-box-number">{{ actividad }}h</span>
-                  </div>
+            <div class="col-md-3 col-sm-4 col-6">
+                <div class="border rounded p-2 text-center {% if actividad > 0 %}bg-light{% endif %}">
+                    <small class="text-muted d-block">Actividad {{ forloop.counter }}</small>
+                    <strong class="fs-5">{{ actividad }} h</strong>
                 </div>
-              </div>
+            </div>
             {% endfor %}
-          </div>
         </div>
-      </div>
     </div>
-  </div>
 </div>
 {% endblock %}
