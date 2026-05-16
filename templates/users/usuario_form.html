@@ -18,87 +18,115 @@
         <h5 class="mb-0"><i class="bi bi-person-plus me-2"></i>Datos del Usuario</h5>
     </div>
     <div class="card-body">
+        {% if form.errors or form.non_field_errors %}
+        <div class="alert alert-danger" role="alert">
+            <h6 class="alert-heading mb-2">
+                <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                No se pudo guardar. Corrige los siguientes errores:
+            </h6>
+            <ul class="mb-0">
+                {% for error in form.non_field_errors %}
+                    <li>{{ error }}</li>
+                {% endfor %}
+                {% for field in form %}
+                    {% for error in field.errors %}
+                        <li><strong>{{ field.label }}:</strong> {{ error }}</li>
+                    {% endfor %}
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
         <form method="post" class="needs-validation" novalidate>
             {% csrf_token %}
-            
+
             <div class="row">
                 <div class="col-md-6 mb-3">
                     <label class="form-label">Nombre de Usuario *</label>
-                    <input type="text" name="username" class="form-control" value="{{ obj.username|default:'' }}" {% if es_edicion %}readonly{% endif %} required>
+                    <input type="text" name="username" class="form-control"
+                           value="{{ form.username.value|default_if_none:'' }}"
+                           {% if es_edicion %}readonly{% endif %} required>
+                    <small class="text-muted">{% if es_edicion %}No se puede cambiar el nombre de usuario.{% else %}Único en el sistema, sin espacios.{% endif %}</small>
                 </div>
                 <div class="col-md-6 mb-3">
                     <label class="form-label">Email</label>
-                    <input type="email" name="email" class="form-control" value="{{ obj.email|default:'' }}">
+                    <input type="email" name="email" class="form-control"
+                           value="{{ form.email.value|default_if_none:'' }}">
                 </div>
             </div>
-            
+
             <div class="row">
                 <div class="col-md-6 mb-3">
                     <label class="form-label">Primer Nombre *</label>
-                    <input type="text" name="first_name" class="form-control" value="{{ obj.first_name|default:'' }}" required>
+                    <input type="text" name="first_name" class="form-control"
+                           value="{{ form.first_name.value|default_if_none:'' }}" required>
                 </div>
                 <div class="col-md-6 mb-3">
                     <label class="form-label">Apellidos</label>
-                    <input type="text" name="last_name" class="form-control" value="{{ obj.last_name|default:'' }}">
+                    <input type="text" name="last_name" class="form-control"
+                           value="{{ form.last_name.value|default_if_none:'' }}">
                 </div>
             </div>
-            
+
             {% if not es_edicion %}
             <div class="row">
                 <div class="col-md-6 mb-3">
                     <label class="form-label">Contraseña *</label>
-                    <input type="password" name="password" class="form-control" required>
+                    <input type="password" name="password" class="form-control" required minlength="4">
+                    <small class="text-muted">Mínimo 4 caracteres.</small>
                 </div>
             </div>
             {% else %}
             <div class="row">
                 <div class="col-md-6 mb-3">
                     <label class="form-label">Nueva Contraseña (dejar en blanco para mantener)</label>
-                    <input type="password" name="password" class="form-control">
+                    <input type="password" name="password" class="form-control" minlength="4">
+                    <small class="text-muted">Solo rellenar si deseas cambiarla. Mínimo 4 caracteres.</small>
                 </div>
             </div>
             {% endif %}
-            
+
             <hr class="my-4">
-            
+
             <h5 class="mb-3"><i class="bi bi-shield-lock me-2"></i>Configuración de Perfil</h5>
-            
+
             <div class="row">
                 <div class="col-md-6 mb-3">
                     <label class="form-label">Rol del Usuario *</label>
                     <select name="rol" class="form-select" required>
                         <option value="">-- Seleccionar --</option>
-                        <option value="JEFE_RRHH" {% if obj.profile.rol == 'JEFE_RRHH' %}selected{% endif %}>Jefe de Recursos Humanos</option>
-                        <option value="JEFE_AREA" {% if obj.profile.rol == 'JEFE_AREA' %}selected{% endif %}>Jefe de Área</option>
+                        <option value="JEFE_RRHH" {% if object.profile.rol == 'JEFE_RRHH' %}selected{% endif %}>Jefe de Recursos Humanos</option>
+                        <option value="JEFE_AREA" {% if not object or object.profile.rol == 'JEFE_AREA' %}selected{% endif %}>Jefe de Área</option>
                     </select>
-                    <small class="text-muted">Jefe RRHH tiene acceso completo, Jefe de Área solo a sus áreas</small>
+                    <small class="text-muted">Jefe RRHH tiene acceso completo, Jefe de Área solo a sus áreas asignadas.</small>
                 </div>
                 <div class="col-md-6 mb-3">
                     <label class="form-label">Estado</label>
                     <div class="form-check mt-3">
-                        <input type="checkbox" name="is_active" class="form-check-input" id="isActiveCheck" {% if obj.is_active or not es_edicion %}checked{% endif %}>
-                        <label class="form-check-label" for="isActiveCheck">Usuario activo</label>
+                        <input type="checkbox" name="is_active" class="form-check-input" id="isActiveCheck"
+                               {% if form.is_active.value or not es_edicion %}checked{% endif %}>
+                        <label class="form-check-label" for="isActiveCheck">Usuario activo (puede iniciar sesión)</label>
                     </div>
                 </div>
             </div>
-            
+
             <div class="row">
                 <div class="col-md-12 mb-3">
-                    <label class="form-label">Áreas Asignadas (solo para Jefe de Área)</label>
-                    <select name="areas_asignadas" class="form-select" multiple>
+                    <label class="form-label">Áreas Asignadas <span class="text-muted">(solo aplica si el rol es "Jefe de Área")</span></label>
+                    <select name="areas_asignadas" class="form-select" multiple size="6">
                         {% for area in areas %}
-                        <option value="{{ area.id }}" {% if area in obj.profile.areas_asignadas.all %}selected{% endif %}>
+                        <option value="{{ area.id }}" {% if object and area in object.profile.areas_asignadas.all %}selected{% endif %}>
                             {{ area.nombre_area }}
                         </option>
                         {% endfor %}
                     </select>
-                    <small class="text-muted">Mantén Ctrl/Cmd para seleccionar múltiples</small>
+                    <small class="text-muted">Mantén Ctrl (Windows) o Cmd (Mac) para seleccionar varias áreas.</small>
                 </div>
             </div>
-            
+
             <div class="mt-4">
                 <button type="submit" class="btn btn-primary-custom">
-                    <i class="bi bi-save me-2"></i>Guardar
+                    <i class="bi bi-save me-2"></i>{% if es_edicion %}Guardar Cambios{% else %}Crear Usuario{% endif %}
                 </button>
                 <a href="{% url 'sistema:usuarios' %}" class="btn btn-outline-secondary ms-2">
                     Cancelar

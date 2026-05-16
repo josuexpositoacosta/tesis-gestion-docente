@@ -27,7 +27,6 @@ from apps.areas.views import (
 # Vistas de Usuarios
 from apps.users.views import (
     UsuarioListView, UsuarioCreateView, UsuarioUpdateView, UsuarioDeleteView,
-    PerfilListView, PerfilUpdateView, PerfilDeleteView
 )
 
 app_name = 'sistema'
@@ -88,12 +87,7 @@ urlpatterns = [
     path('usuarios/agregar/', UsuarioCreateView.as_view(), name='agregar_usuario'),
     path('usuarios/editar/<int:pk>/', UsuarioUpdateView.as_view(), name='editar_usuario'),
     path('usuarios/eliminar/<int:pk>/', UsuarioDeleteView.as_view(), name='eliminar_usuario'),
-    
-    # Perfiles de Usuarios
-    path('perfiles/', PerfilListView.as_view(), name='perfiles'),
-    path('perfiles/editar/<int:pk>/', PerfilUpdateView.as_view(), name='editar_perfil'),
-    path('perfiles/eliminar/<int:pk>/', PerfilDeleteView.as_view(), name='eliminar_perfil'),
-    
+
     # Exportar
     path('export/<str:model_name>/', export_excel, name='export'),
 ]

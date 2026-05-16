@@ -7,12 +7,12 @@ from django.contrib.auth.models import User
 from django.contrib import messages
 from django.views.decorators.cache import never_cache
 from django.urls import reverse_lazy
+from django.db.models import Q
 
 from apps.empleados.models import Empleado
 from apps.calculo_salarial.models import Sobrecarga, Sobresfuerzo
 from apps.academicos.models import AcademicPeriod
 from apps.areas.models import Area
-from .models import Profile
 from .decorators import SuperusuarioRequiredMixin
 
 
@@ -89,14 +89,47 @@ class UsuarioListView(SuperusuarioRequiredMixin, ListView):
     model = User
     template_name = 'users/usuario_list.html'
     context_object_name = 'object_list'
+    paginate_by = 20
 
     def get_queryset(self):
-        return User.objects.select_related('profile').order_by('username')
+        qs = User.objects.select_related('profile').prefetch_related(
+            'profile__areas_asignadas'
+        )
+
+        search = self.request.GET.get('search', '').strip()
+        if search:
+            qs = qs.filter(
+                Q(username__icontains=search)
+                | Q(email__icontains=search)
+                | Q(first_name__icontains=search)
+                | Q(last_name__icontains=search)
+            )
+
+        rol = self.request.GET.get('rol', '').strip()
+        if rol == 'SUPERUSER':
+            qs = qs.filter(is_superuser=True)
+        elif rol == 'JEFE_RRHH':
+            qs = qs.filter(profile__rol='JEFE_RRHH', is_superuser=False)
+        elif rol == 'JEFE_AREA':
+            qs = qs.filter(profile__rol='JEFE_AREA', is_superuser=False)
+
+        estado = self.request.GET.get('estado', '').strip()
+        if estado == 'activos':
+            qs = qs.filter(is_active=True)
+        elif estado == 'inactivos':
+            qs = qs.filter(is_active=False)
+
+        return qs.order_by('username')
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['titulo'] = 'Usuarios del Sistema'
-        context['icono'] = 'bi-people'
+        context.update({
+            'titulo': 'Usuarios del Sistema',
+            'icono': 'bi-people',
+            'search_query': self.request.GET.get('search', ''),
+            'rol_filter': self.request.GET.get('rol', ''),
+            'estado_filter': self.request.GET.get('estado', ''),
+        })
         return context
 
 
@@ -113,14 +146,34 @@ class UsuarioCreateView(SuperusuarioRequiredMixin, CreateView):
         return context
 
     def form_valid(self, form):
-        response = super().form_valid(form)
-        profile = self.object.profile
+        # Validar contraseña ANTES de guardar.
+        password = (self.request.POST.get('password') or '').strip()
+        if not password:
+            form.add_error(None, 'La contraseña es obligatoria al crear un usuario.')
+            return self.form_invalid(form)
+        if len(password) < 4:
+            form.add_error(None, 'La contraseña debe tener al menos 4 caracteres.')
+            return self.form_invalid(form)
+
+        # Crear el user pero sin guardar todavía, para hashear la contraseña.
+        user = form.save(commit=False)
+        user.set_password(password)
+        user.save()
+        self.object = user
+
+        # Configurar el perfil (creado automáticamente por signal).
+        profile = user.profile
         profile.rol = self.request.POST.get('rol', 'JEFE_AREA')
-        areas_ids = self.request.POST.getlist('areas_asignadas')
+        areas_ids = [a for a in self.request.POST.getlist('areas_asignadas') if a]
         profile.areas_asignadas.set(areas_ids)
         profile.save()
-        messages.success(self.request, 'Usuario creado exitosamente')
-        return response
+
+        messages.success(self.request, f'Usuario "{user.username}" creado exitosamente.')
+        return redirect(self.success_url)
+
+    def form_invalid(self, form):
+        messages.error(self.request, 'No se pudo crear el usuario. Revisa los errores resaltados.')
+        return super().form_invalid(form)
 
 
 class UsuarioUpdateView(SuperusuarioRequiredMixin, UpdateView):
@@ -137,19 +190,28 @@ class UsuarioUpdateView(SuperusuarioRequiredMixin, UpdateView):
         return context
 
     def form_valid(self, form):
-        password = self.request.POST.get('password')
+        password = (self.request.POST.get('password') or '').strip()
+        if password and len(password) < 4:
+            form.add_error(None, 'La nueva contraseña debe tener al menos 4 caracteres.')
+            return self.form_invalid(form)
+
+        response = super().form_valid(form)
         if password:
             self.object.set_password(password)
             self.object.save()
-        
+
         profile = self.object.profile
         profile.rol = self.request.POST.get('rol', 'JEFE_AREA')
-        areas_ids = self.request.POST.getlist('areas_asignadas')
+        areas_ids = [a for a in self.request.POST.getlist('areas_asignadas') if a]
         profile.areas_asignadas.set(areas_ids)
         profile.save()
-        
-        messages.success(self.request, 'Usuario actualizado exitosamente')
-        return super().form_valid(form)
+
+        messages.success(self.request, f'Usuario "{self.object.username}" actualizado exitosamente.')
+        return response
+
+    def form_invalid(self, form):
+        messages.error(self.request, 'No se pudo actualizar el usuario. Revisa los errores resaltados.')
+        return super().form_invalid(form)
 
 
 class UsuarioDeleteView(SuperusuarioRequiredMixin, DeleteView):
@@ -158,54 +220,9 @@ class UsuarioDeleteView(SuperusuarioRequiredMixin, DeleteView):
     success_url = reverse_lazy('sistema:usuarios')
 
     def form_valid(self, form):
-        messages.success(self.request, 'Usuario eliminado exitosamente')
-        return super().form_valid(form)
-
-
-# ========== PERFILES ==========
-class PerfilListView(SuperusuarioRequiredMixin, ListView):
-    model = Profile
-    template_name = 'users/perfil_list.html'
-    context_object_name = 'object_list'
-
-    def get_queryset(self):
-        return Profile.objects.select_related('user').order_by('user__username')
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context['titulo'] = 'Perfiles de Usuarios'
-        context['icono'] = 'bi-person-heart'
-        return context
-
-
-class PerfilUpdateView(SuperusuarioRequiredMixin, UpdateView):
-    model = Profile
-    template_name = 'users/perfil_form.html'
-    success_url = reverse_lazy('sistema:perfiles')
-    fields = []
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context['titulo'] = 'Editar Perfil'
-        context['areas'] = Area.objects.all()
-        return context
-
-    def form_valid(self, form):
-        profile = self.object
-        profile.rol = self.request.POST.get('rol', 'JEFE_AREA')
-        areas_ids = self.request.POST.getlist('areas_asignadas')
-        profile.areas_asignadas.set(areas_ids)
-        profile.save()
-        
-        messages.success(self.request, 'Perfil actualizado exitosamente')
-        return super().form_valid(form)
-
-
-class PerfilDeleteView(SuperusuarioRequiredMixin, DeleteView):
-    model = Profile
-    template_name = 'users/confirm_delete.html'
-    success_url = reverse_lazy('sistema:perfiles')
-
-    def form_valid(self, form):
-        messages.success(self.request, 'Perfil eliminado exitosamente')
+        # Proteger al propio superusuario de borrarse a sí mismo.
+        if self.object == self.request.user:
+            messages.error(self.request, 'No puedes eliminar tu propio usuario.')
+            return redirect(self.success_url)
+        messages.success(self.request, f'Usuario "{self.object.username}" eliminado exitosamente.')
         return super().form_valid(form)

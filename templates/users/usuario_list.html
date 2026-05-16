@@ -1,7 +1,4 @@
 {% extends "base/theme.html" %}
-{% block head %}
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.11.0/dist/sweetalert2.all.min.js"></script>
-{% endblock %}
 
 {% block content %}
 <div class="page-header fade-in">
@@ -10,38 +7,51 @@
             <h2><i class="bi {{ icono|default:'bi-people' }} me-2"></i>{{ titulo }}</h2>
             <p class="mb-0 opacity-75">Listado de usuarios del sistema</p>
         </div>
-        {% if user.is_superuser %}
         <a href="{% url 'sistema:agregar_usuario' %}" class="btn btn-light">
             <i class="bi bi-plus-circle me-1"></i> Nuevo Usuario
         </a>
-        {% else %}
-        <button class="btn btn-light" disabled title="Solo superusuarios pueden crear usuarios">
-            <i class="bi bi-lock me-1"></i> Crear Usuario (Bloqueado)
-        </button>
-        {% endif %}
     </div>
 </div>
 
-<!-- Información de permisos -->
-{% if user.is_superuser %}
 <div class="alert alert-info fade-in" role="alert">
     <i class="bi bi-shield-fill-check me-2"></i>
     <strong>Modo Superusuario:</strong> Tiene acceso completo para crear, editar y eliminar usuarios del sistema. Esta es un área crítica de seguridad.
 </div>
-{% else %}
-<div class="alert alert-danger fade-in" role="alert">
-    <i class="bi bi-exclamation-octagon-fill me-2"></i>
-    <strong>⛔ Acceso Restringido:</strong> Solo los Superusuarios pueden gestionar usuarios del sistema. Esta sección es de solo lectura para usted. Si necesita crear o modificar usuarios, contacte al administrador del sistema.
-</div>
-{% endif %}
 
 <div class="card-custom fade-in">
     <div class="card-header">
-        <h5 class="mb-0"><i class="bi bi-list me-2"></i>Lista de Usuarios</h5>
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <h5 class="mb-0"><i class="bi bi-list me-2"></i>Lista de Usuarios</h5>
+
+            <!-- Filtros / búsqueda -->
+            <form method="get" class="d-flex flex-wrap gap-2">
+                <input type="text" name="search" class="form-control form-control-sm"
+                       style="width: 220px;"
+                       placeholder="Buscar por usuario, email o nombre..."
+                       value="{{ search_query }}">
+                <select name="rol" class="form-select form-select-sm" style="width: 160px;">
+                    <option value="">Todos los roles</option>
+                    <option value="SUPERUSER" {% if rol_filter == 'SUPERUSER' %}selected{% endif %}>Superusuario</option>
+                    <option value="JEFE_RRHH" {% if rol_filter == 'JEFE_RRHH' %}selected{% endif %}>Jefe RRHH</option>
+                    <option value="JEFE_AREA" {% if rol_filter == 'JEFE_AREA' %}selected{% endif %}>Jefe de Área</option>
+                </select>
+                <select name="estado" class="form-select form-select-sm" style="width: 130px;">
+                    <option value="">Todos</option>
+                    <option value="activos" {% if estado_filter == 'activos' %}selected{% endif %}>Activos</option>
+                    <option value="inactivos" {% if estado_filter == 'inactivos' %}selected{% endif %}>Inactivos</option>
+                </select>
+                <button type="submit" class="btn btn-primary btn-sm">
+                    <i class="bi bi-funnel me-1"></i> Filtrar
+                </button>
+                <a href="{% url 'sistema:usuarios' %}" class="btn btn-outline-secondary btn-sm" title="Limpiar filtros">
+                    <i class="bi bi-x-lg"></i>
+                </a>
+            </form>
+        </div>
     </div>
     <div class="card-body">
         <div class="table-responsive">
-            <table class="table-custom" id="tabla-datos">
+            <table class="table-custom" id="tabla-usuarios">
                 <thead>
                     <tr>
                         <th>USUARIO</th>
@@ -56,73 +66,107 @@
                 <tbody>
                     {% for obj in object_list %}
                     <tr class="fade-in">
-                        <td><strong>{{ obj.username }}</strong></td>
+                        <td>
+                            <strong>{{ obj.username }}</strong>
+                            {% if obj == request.user %}
+                            <span class="badge badge-info-custom ms-1" title="Sesión actual">Tú</span>
+                            {% endif %}
+                        </td>
                         <td>{{ obj.email|default:"-" }}</td>
                         <td>{{ obj.first_name }} {{ obj.last_name|default:"" }}</td>
                         <td>
-                            {% if obj.profile.rol == 'JEFE_RRHH' %}
-                            <span class="badge badge-primary-custom">Jefe RRHH</span>
+                            {% if obj.is_superuser %}
+                                <span class="badge badge-danger-custom"><i class="bi bi-shield-fill-check"></i> Superusuario</span>
+                            {% elif obj.profile.rol == 'JEFE_RRHH' %}
+                                <span class="badge badge-primary-custom">Jefe RRHH</span>
                             {% else %}
-                            <span class="badge badge-warning-custom">Jefe de Área</span>
+                                <span class="badge badge-warning-custom">Jefe de Área</span>
                             {% endif %}
                         </td>
                         <td>
-                            {% if obj.profile.areas_asignadas.all %}
+                            {% if obj.is_superuser or obj.profile.rol == 'JEFE_RRHH' %}
+                                <span class="text-muted">Todas</span>
+                            {% elif obj.profile.areas_asignadas.all %}
                                 {% for area in obj.profile.areas_asignadas.all %}
                                 <span class="badge badge-secondary-custom">{{ area.nombre_area }}</span>
                                 {% endfor %}
                             {% else %}
-                                <span class="text-muted">Todas (RRHH)</span>
+                                <span class="text-muted">Sin áreas</span>
                             {% endif %}
                         </td>
                         <td>
                             {% if obj.is_active %}
-                            <span class="badge badge-success-custom">Activo</span>
+                                <span class="badge badge-success-custom">Activo</span>
                             {% else %}
-                            <span class="badge badge-danger-custom">Inactivo</span>
+                                <span class="badge badge-danger-custom">Inactivo</span>
                             {% endif %}
                         </td>
-                        <td>
-                            {% if user.is_superuser %}
-                            <a href="{% url 'sistema:editar_usuario' obj.pk %}" class="btn btn-sm btn-outline-warning-custom" title="Editar">
-                                <i class="bi bi-pencil"></i>
-                            </a>
-                            <button type="button" class="btn btn-sm btn-outline-danger-custom" onclick="eliminarRegistro('{% url 'sistema:eliminar_usuario' obj.pk %}', '{{ obj.username }}')">
-                                <i class="bi bi-trash"></i>
-                            </button>
-                            {% else %}
-                            <span class="badge badge-secondary-custom">
-                                <i class="bi bi-lock"></i> Solo lectura
-                            </span>
-                            {% endif %}
+                        <td style="white-space: nowrap;">
+                            <div class="d-inline-flex gap-1">
+                                <a href="{% url 'sistema:editar_usuario' obj.pk %}" class="btn btn-sm btn-outline-warning-custom" title="Editar">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                {% if obj != request.user %}
+                                <button type="button" class="btn btn-sm btn-outline-danger-custom"
+                                        onclick="eliminarUsuario('{% url 'sistema:eliminar_usuario' obj.pk %}', '{{ obj.username }}')"
+                                        title="Eliminar">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                                {% else %}
+                                <button type="button" class="btn btn-sm btn-outline-danger-custom" disabled title="No puedes eliminar tu propio usuario">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                                {% endif %}
+                            </div>
                         </td>
                     </tr>
                     {% empty %}
                     <tr>
                         <td colspan="7" class="text-center py-5">
                             <i class="bi bi-inbox" style="font-size: 3rem; color: #cbd5e1;"></i>
-                            <p class="mt-3 text-muted">No hay usuarios registrados</p>
+                            <p class="mt-3 text-muted">No se encontraron usuarios con esos filtros.</p>
                         </td>
                     </tr>
                     {% endfor %}
                 </tbody>
             </table>
         </div>
+
+        <!-- Paginación -->
+        {% if is_paginated %}
+        <div class="d-flex justify-content-between align-items-center mt-4">
+            <span class="text-muted">Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
+            <nav>
+                <ul class="pagination pagination-sm mb-0">
+                    {% if page_obj.has_previous %}
+                    <li class="page-item"><a class="page-link" href="?page=1{% if search_query %}&search={{ search_query }}{% endif %}{% if rol_filter %}&rol={{ rol_filter }}{% endif %}{% if estado_filter %}&estado={{ estado_filter }}{% endif %}" title="Primera">«</a></li>
+                    <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if rol_filter %}&rol={{ rol_filter }}{% endif %}{% if estado_filter %}&estado={{ estado_filter }}{% endif %}" title="Anterior">‹</a></li>
+                    {% else %}
+                    <li class="page-item disabled"><span class="page-link">«</span></li>
+                    <li class="page-item disabled"><span class="page-link">‹</span></li>
+                    {% endif %}
+
+                    <li class="page-item active"><span class="page-link">{{ page_obj.number }}</span></li>
+
+                    {% if page_obj.has_next %}
+                    <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if rol_filter %}&rol={{ rol_filter }}{% endif %}{% if estado_filter %}&estado={{ estado_filter }}{% endif %}" title="Siguiente">›</a></li>
+                    <li class="page-item"><a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% if search_query %}&search={{ search_query }}{% endif %}{% if rol_filter %}&rol={{ rol_filter }}{% endif %}{% if estado_filter %}&estado={{ estado_filter }}{% endif %}" title="Última">»</a></li>
+                    {% else %}
+                    <li class="page-item disabled"><span class="page-link">›</span></li>
+                    <li class="page-item disabled"><span class="page-link">»</span></li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
     </div>
 </div>
 
 <script>
-$(document).ready(function() {
-    $('#tabla-datos').DataTable({
-        language: { url: '//cdn.datatables.net/plug-ins/2.0.3/i18n/es-ES.json' },
-        responsive: true
-    });
-});
-
-function eliminarRegistro(url, nombre) {
+function eliminarUsuario(url, nombre) {
     Swal.fire({
         title: '¿Eliminar usuario?',
-        text: '¿Está seguro de eliminar el usuario "' + nombre + '"?',
+        text: '¿Está seguro de eliminar el usuario "' + nombre + '"? Esta acción no se puede deshacer.',
         icon: 'warning',
         showCancelButton: true,
         confirmButtonColor: '#dc3545',
