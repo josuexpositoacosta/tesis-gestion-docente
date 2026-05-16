@@ -77,18 +77,41 @@ def export_excel(request, model_name):
             'Asignado': str(p.presupuesto_asignadoFSP), 'Ejecutado': str(p.presupuesto_ejecutadoFSE)
         } for p in datos])
     elif model_name == 'Sobrecarga':
-        datos = Sobrecarga.objects.select_related('empleado').all()
+        # Solo sobrecargas de empleados DOCENTES (regla de negocio).
+        datos = (
+            Sobrecarga.objects
+            .select_related('empleado', 'empleado__rol_trabajo', 'mensual')
+            .filter(empleado__rol_trabajo__tipo_empleado='DOCENTE')
+        )
         df = pd.DataFrame([{
             'Empleado': s.empleado.nombre_completo() if s.empleado else '',
-            'Total Horas': s.thp, 'Horas Sobrecarga': s.hsp, 'Total a Pagar': str(s.tpp)
+            'Expediente': s.empleado.id_expediente if s.empleado else '',
+            'Rol': s.empleado.rol_trabajo.nombre if s.empleado else '',
+            'Mes': s.mensual.month.strftime('%B %Y').capitalize() if s.mensual else '',
+            'Total Horas (THP)': float(s.thp),
+            'Horas Sobrecarga (HSP)': float(s.hsp),
+            'Tarifa Horaria (THC)': float(s.thc),
+            'Salario a Cobrar (TPP)': float(s.tpp),
         } for s in datos])
     elif model_name == 'Sobresfuerzo':
-        datos = Sobresfuerzo.objects.select_related('empleado').all()
+        # Solo sobresfuerzos de empleados NO DOCENTES (regla de negocio).
+        datos = (
+            Sobresfuerzo.objects
+            .select_related('empleado', 'empleado__rol_trabajo', 'mensual')
+            .filter(empleado__rol_trabajo__tipo_empleado='NO_DOCENTE')
+        )
         df = pd.DataFrame([{
             'Empleado': s.empleado.nombre_completo() if s.empleado else '',
-            'Indicador 1': s.indicador1, 'Indicador 2': s.indicador2,
-            'Indicador 3': s.indicador3, 'Indicador 4': s.indicador4,
-            'Total Puntos': s.tp, 'Cuantía Ajustada': str(s.ca)
+            'Expediente': s.empleado.id_expediente if s.empleado else '',
+            'Rol': s.empleado.rol_trabajo.nombre if s.empleado else '',
+            'Mes': s.mensual.month.strftime('%B %Y').capitalize() if s.mensual else '',
+            'Indicador 1': s.indicador1,
+            'Indicador 2': s.indicador2,
+            'Indicador 3': s.indicador3,
+            'Indicador 4': s.indicador4,
+            'Total Puntos (TP)': s.tp,
+            'Cuantía Máxima': float(s.c_maxima),
+            'Salario a Cobrar (CA)': float(s.ca),
         } for s in datos])
     else:
         df = pd.DataFrame()

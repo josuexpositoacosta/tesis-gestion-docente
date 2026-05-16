@@ -7,9 +7,24 @@
                 <h2><i class="bi bi-star me-2"></i>{% if titulo %}{{ titulo }}{% else %}Sobresfuerzos{% endif %}</h2>
                 <p class="mb-0 opacity-75">Gestión de bonificaciones por desempeño</p>
             </div>
-            <a href="{% url 'sistema:agregar_Sobresfuerzo' %}" class="btn btn-light">
-                <i class="bi bi-plus-circle me-1"></i> Nuevo Sobresfuerzo
-            </a>
+            <div class="d-flex gap-2 flex-wrap">
+                {% if user.is_superuser or user.profile.puede_calcular_sobrecarga %}
+                <form method="post" action="{% url 'sistema:calcular_sobresfuerzo_mes_actual' %}" class="m-0 form-calcular-confirm"
+                      data-titulo="¿Calcular sobresfuerzo del mes?"
+                      data-mensaje="Se calculará el sobresfuerzo del mes actual para TODOS los trabajadores activos. Los que ya tengan sobresfuerzo se recalcularán con los datos actuales; los que no, se crearán en 0 puntos."
+                      data-icono="question"
+                      data-color="#d97706"
+                      data-confirm-text="Sí, calcular">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-warning">
+                        <i class="bi bi-calculator me-1"></i> Calcular sobresfuerzo del mes
+                    </button>
+                </form>
+                {% endif %}
+                <a href="{% url 'sistema:agregar_Sobresfuerzo' %}" class="btn btn-light">
+                    <i class="bi bi-plus-circle me-1"></i> Nuevo Sobresfuerzo
+                </a>
+            </div>
         </div>
     </div>
     <!-- Información de permisos -->
@@ -26,19 +41,86 @@
     {% elif es_jefe_area %}
     <div class="alert alert-warning fade-in" role="alert">
         <i class="bi bi-building me-2"></i>
-        <strong>Jefe de Área:</strong> Puede gestionar sobresfuerzos solo de sus áreas asignadas: 
+        <strong>Jefe de Área:</strong> Puede gestionar sobresfuerzos solo de sus áreas asignadas:
         {% for area in areas_permitidas %}
         <span class="badge badge-light">{{ area.nombre_area }}</span>{% if not forloop.last %}, {% endif %}
         {% endfor %}
     </div>
     {% endif %}
+
+    <!-- Recordatorio de reglas de cálculo -->
+    <div class="alert alert-light border fade-in" role="alert">
+        <h6 class="mb-2"><i class="bi bi-info-circle text-primary me-2"></i><strong>¿Cómo se calcula el sobresfuerzo?</strong></h6>
+        <p class="mb-2 small">
+            El <strong>sobresfuerzo</strong> bonifica a trabajadores <strong>no docentes</strong> según su desempeño en
+            4 indicadores. La suma de los 4 da el total de puntos (TP) sobre 100.
+        </p>
+        <ul class="mb-2 small">
+            <li><strong>Indicador 1</strong>: máximo <strong>40 puntos</strong>.</li>
+            <li><strong>Indicadores 2, 3 y 4</strong>: máximo <strong>20 puntos</strong> cada uno.</li>
+            <li><strong>Total (TP)</strong> no puede exceder <strong>100 puntos</strong>.</li>
+        </ul>
+        <p class="mb-1 small text-muted">
+            <strong>Cuantía Máxima</strong> = (Salario Base × TP) ÷ 100. Es lo que el empleado cobraría a 100%.
+        </p>
+        <p class="mb-0 small text-muted">
+            <strong>Salario a Cobrar (CA)</strong> = Cuantía Máxima × PA, donde PA es el coeficiente que ajusta
+            según el presupuesto del mes (FNE = 74% del FSP del mes).
+        </p>
+    </div>
+
     <div class="card-custom fade-in">
         <div class="card-header">
-            <div class="d-flex justify-content-between align-items-center">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
                 <h5 class="mb-0"><i class="bi bi-list me-2"></i>Lista de Sobresfuerzos</h5>
-                <button class="btn btn-success btn-sm">
+
+                <form method="get" class="d-flex flex-wrap gap-2 align-items-end">
+                    <input type="text" name="search" class="form-control form-control-sm"
+                           style="width: 200px;"
+                           placeholder="Buscar nombre, expediente, rol..."
+                           value="{{ search_query }}">
+                    <select name="mes" class="form-select form-select-sm" style="width: 150px;">
+                        <option value="">Todos los meses</option>
+                        {% for m in meses %}
+                        <option value="{{ m.id }}" {% if mes_filter == m.id|stringformat:"s" %}selected{% endif %}>
+                            {{ m.month|date:"M Y"|capfirst }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                    <select name="area" class="form-select form-select-sm" style="width: 150px;">
+                        <option value="">Todas las áreas</option>
+                        {% for a in areas %}
+                        <option value="{{ a.id }}" {% if area_filter == a.id|stringformat:"s" %}selected{% endif %}>
+                            {{ a.nombre_area }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                    <select name="rol" class="form-select form-select-sm" style="width: 150px;">
+                        <option value="">Todos los roles</option>
+                        {% for r in roles %}
+                        <option value="{{ r.id }}" {% if rol_filter == r.id|stringformat:"s" %}selected{% endif %}>
+                            {{ r.nombre }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                    <select name="puntos" class="form-select form-select-sm" style="width: 150px;">
+                        <option value="">Todos los puntos</option>
+                        <option value="sin" {% if puntos_filter == 'sin' %}selected{% endif %}>Sin puntos (0)</option>
+                        <option value="bajo" {% if puntos_filter == 'bajo' %}selected{% endif %}>Bajo (1-59)</option>
+                        <option value="medio" {% if puntos_filter == 'medio' %}selected{% endif %}>Medio (60-79)</option>
+                        <option value="alto" {% if puntos_filter == 'alto' %}selected{% endif %}>Alto (80+)</option>
+                    </select>
+                    <button type="submit" class="btn btn-primary btn-sm">
+                        <i class="bi bi-funnel me-1"></i>Filtrar
+                    </button>
+                    <a href="{% url 'sistema:sobresfuerzos' %}" class="btn btn-outline-secondary btn-sm" title="Limpiar">
+                        <i class="bi bi-x-lg"></i>
+                    </a>
+                </form>
+
+                <a href="{% url 'sistema:export' 'Sobresfuerzo' %}" class="btn btn-success btn-sm">
                     <i class="bi bi-file-earmark-excel me-1"></i> Exportar
-                </button>
+                </a>
             </div>
         </div>
         <div class="card-body">
@@ -117,6 +199,32 @@
             });
             
             console.log('DataTable de sobresfuerzos inicializado correctamente');
+        });
+
+        // Confirmación con SweetAlert2 para "Calcular sobresfuerzo del mes".
+        document.querySelectorAll('form.form-calcular-confirm').forEach(function(form) {
+            form.addEventListener('submit', function(ev) {
+                if (form.dataset.confirmed === '1') { return; }
+                ev.preventDefault();
+                Swal.fire({
+                    title: form.dataset.titulo || '¿Está seguro?',
+                    text: form.dataset.mensaje || '¿Desea realizar esta acción?',
+                    icon: form.dataset.icono || 'question',
+                    showCancelButton: true,
+                    confirmButtonColor: form.dataset.color || '#0d6efd',
+                    cancelButtonColor: '#6c757d',
+                    confirmButtonText: form.dataset.confirmText || 'Sí, continuar',
+                    cancelButtonText: 'Cancelar',
+                    reverseButtons: true,
+                    focusCancel: true,
+                    customClass: { popup: 'shadow-lg' }
+                }).then(function(result) {
+                    if (result.isConfirmed) {
+                        form.dataset.confirmed = '1';
+                        form.submit();
+                    }
+                });
+            });
         });
 
         // Función para confirmar eliminación con SweetAlert2

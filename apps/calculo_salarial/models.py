@@ -104,6 +104,14 @@ class Sobresfuerzo(models.Model):
 
     def clean(self):
         super().clean()
+        # Regla de negocio: el Sobresfuerzo es SOLO para empleados NO docentes.
+        if self.empleado_id and self.empleado.rol_trabajo.tipo_empleado != 'NO_DOCENTE':
+            raise ValidationError(
+                f'El sobresfuerzo solo se puede registrar para empleados no docentes. '
+                f'{self.empleado.nombre_completo()} es {self.empleado.rol_trabajo.get_tipo_empleado_display()}. '
+                f'Usa "Sobrecarga" para docentes.'
+            )
+
         # Validaciones existentes
         if any([
             self.indicador1 > 40,
@@ -467,6 +475,14 @@ class Sobrecarga(models.Model):
 
     def clean(self):
         super().clean()
+        # Regla de negocio: la Sobrecarga es SOLO para empleados docentes.
+        if self.empleado_id and self.empleado.rol_trabajo.tipo_empleado != 'DOCENTE':
+            raise ValidationError(
+                f'La sobrecarga solo se puede registrar para empleados docentes. '
+                f'{self.empleado.nombre_completo()} es {self.empleado.rol_trabajo.get_tipo_empleado_display()}. '
+                f'Usa "Sobresfuerzo" para no docentes.'
+            )
+
         # Validaciones existentes
         if self.empleado.rol_trabajo.nombre == "Profesor Auxiliar":
             if any([
@@ -496,11 +512,11 @@ class Sobrecarga(models.Model):
                     "Asistentes e instructores solo pueden tener hasta 16 horas en las actividades 11 a 14."
                 )
 
-        # Nueva validación: HSP no puede exceder 190.6 horas
-        if self.hsp > 190.6:
-            raise ValidationError(
-                f"Las horas de sobrecarga (HSP) no pueden exceder 190.6 horas. Actual: {self.hsp} horas"
-            )
+        # Nota: HSP ya está topado en min(hsp, Decimal('190.6')) por la property,
+        # así que nunca puede ser > 190.6. La validación anterior comparaba
+        # Decimal con float (190.6 en float es 190.59999...), lo que causaba
+        # falsos positivos. La eliminamos porque es redundante con el cap del
+        # property.
 
     class Meta:
         verbose_name = "Sobrecarga"

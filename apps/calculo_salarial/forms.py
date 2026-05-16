@@ -43,8 +43,12 @@ class SobrecargaForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        # Ordenar empleados por nombre
-        self.fields['empleado'].queryset = Empleado.objects.filter(es_activo=True).order_by('apellido_1', 'apellido_2', 'nombre')
+        # Sobrecarga: SOLO empleados DOCENTES activos.
+        self.fields['empleado'].queryset = (
+            Empleado.objects
+            .filter(es_activo=True, rol_trabajo__tipo_empleado='DOCENTE')
+            .order_by('apellido_1', 'apellido_2', 'nombre')
+        )
         # Ordenar meses por fecha descendente
         self.fields['mensual'].queryset = PresupuestoMensual.objects.all().order_by('-month')
 
@@ -72,5 +76,10 @@ class SobresfuerzoForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields['empleado'].queryset = Empleado.objects.filter(es_activo=True).order_by('apellido_1', 'apellido_2', 'nombre')
+        # Sobresfuerzo: SOLO empleados NO DOCENTES activos.
+        self.fields['empleado'].queryset = (
+            Empleado.objects
+            .filter(es_activo=True, rol_trabajo__tipo_empleado='NO_DOCENTE')
+            .order_by('apellido_1', 'apellido_2', 'nombre')
+        )
         self.fields['mensual'].queryset = PresupuestoMensual.objects.all().order_by('-month')

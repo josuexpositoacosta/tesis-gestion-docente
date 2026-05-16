@@ -9,10 +9,14 @@
             </div>
             <div class="d-flex gap-2 flex-wrap">
                 {% if user.is_superuser or user.profile.puede_calcular_sobrecarga %}
-                <form method="post" action="{% url 'sistema:calcular_sobrecarga_mes_actual' %}" class="m-0">
+                <form method="post" action="{% url 'sistema:calcular_sobrecarga_mes_actual' %}" class="m-0 form-calcular-confirm"
+                      data-titulo="¿Calcular sobrecarga del mes?"
+                      data-mensaje="Se calculará la sobrecarga del mes actual para TODOS los trabajadores activos. Los que ya tengan sobrecarga se recalcularán con los datos actuales; los que no, se crearán en 0 horas."
+                      data-icono="question"
+                      data-color="#d97706"
+                      data-confirm-text="Sí, calcular">
                     {% csrf_token %}
-                    <button type="submit" class="btn btn-warning"
-                            onclick="return confirm('Se calculará la sobrecarga del mes actual para todos los trabajadores. Los que ya tengan sobrecarga se recalcularán; los que no, se crearán en 0 horas. ¿Continuar?');">
+                    <button type="submit" class="btn btn-warning">
                         <i class="bi bi-calculator me-1"></i> Calcular sobrecarga del mes
                     </button>
                 </form>
@@ -38,20 +42,86 @@
     {% elif es_jefe_area %}
     <div class="alert alert-warning fade-in" role="alert">
         <i class="bi bi-building me-2"></i>
-        <strong>Jefe de Área:</strong> Puede gestionar sobrecargas solo de sus áreas asignadas: 
+        <strong>Jefe de Área:</strong> Puede gestionar sobrecargas solo de sus áreas asignadas:
         {% for area in areas_permitidas %}
         <span class="badge badge-light">{{ area.nombre_area }}</span>{% if not forloop.last %}, {% endif %}
         {% endfor %}
     </div>
     {% endif %}
 
+    <!-- Recordatorio de reglas de cálculo -->
+    <div class="alert alert-light border fade-in" role="alert">
+        <h6 class="mb-2"><i class="bi bi-info-circle text-primary me-2"></i><strong>¿Cómo se calcula la sobrecarga?</strong></h6>
+        <p class="mb-2 small">
+            La <strong>sobrecarga (HSP)</strong> solo cuenta las horas que <strong>exceden la jornada normal</strong> del empleado.
+            Por debajo del umbral, el salario base ya las cubre y HSP = 0 (Sin Sobrecarga).
+        </p>
+        <ul class="mb-2 small">
+            <li><strong>Profesores cuadros</strong> (directivos): jornada mínima <strong>57h/mes</strong>. Sobrecarga = max(0, THP − 57).</li>
+            <li><strong>Profesores no cuadros</strong>: jornada mínima <strong>114h/mes</strong>. Sobrecarga = max(0, THP − 114).</li>
+            <li><strong>Tope máximo</strong>: HSP no puede exceder <strong>190.6h/mes</strong>.</li>
+        </ul>
+        <p class="mb-1 small text-muted">
+            <strong>Restricciones por rol</strong>:
+            <em>Profesor Auxiliar</em> no usa actividades 11–14;
+            <em>Instructor</em> máximo 8h en actividad 10;
+            <em>Asistentes e Instructores</em> máximo 16h en actividades 11–14.
+        </p>
+        <p class="mb-0 small text-muted">
+            <strong>Salario a Cobrar (TPP)</strong> = CSC × HSP, donde CSC depende del presupuesto disponible del mes (FSP/FSN).
+        </p>
+    </div>
+
     <div class="card-custom fade-in">
         <div class="card-header">
-            <div class="d-flex justify-content-between align-items-center">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
                 <h5 class="mb-0"><i class="bi bi-list me-2"></i>Lista de Sobrecargas</h5>
-                <button class="btn btn-success btn-sm">
+
+                <form method="get" class="d-flex flex-wrap gap-2 align-items-end">
+                    <input type="text" name="search" class="form-control form-control-sm"
+                           style="width: 200px;"
+                           placeholder="Buscar nombre, expediente, rol..."
+                           value="{{ search_query }}">
+                    <select name="mes" class="form-select form-select-sm" style="width: 150px;">
+                        <option value="">Todos los meses</option>
+                        {% for m in meses %}
+                        <option value="{{ m.id }}" {% if mes_filter == m.id|stringformat:"s" %}selected{% endif %}>
+                            {{ m.month|date:"M Y"|capfirst }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                    <select name="area" class="form-select form-select-sm" style="width: 150px;">
+                        <option value="">Todas las áreas</option>
+                        {% for a in areas %}
+                        <option value="{{ a.id }}" {% if area_filter == a.id|stringformat:"s" %}selected{% endif %}>
+                            {{ a.nombre_area }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                    <select name="rol" class="form-select form-select-sm" style="width: 150px;">
+                        <option value="">Todos los roles</option>
+                        {% for r in roles %}
+                        <option value="{{ r.id }}" {% if rol_filter == r.id|stringformat:"s" %}selected{% endif %}>
+                            {{ r.nombre }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                    <select name="estado" class="form-select form-select-sm" style="width: 130px;">
+                        <option value="">Todos</option>
+                        <option value="con" {% if estado_filter == 'con' %}selected{% endif %}>Con sobrecarga</option>
+                        <option value="sin" {% if estado_filter == 'sin' %}selected{% endif %}>Sin sobrecarga</option>
+                    </select>
+                    <button type="submit" class="btn btn-primary btn-sm">
+                        <i class="bi bi-funnel me-1"></i>Filtrar
+                    </button>
+                    <a href="{% url 'sistema:sobrecargas' %}" class="btn btn-outline-secondary btn-sm" title="Limpiar">
+                        <i class="bi bi-x-lg"></i>
+                    </a>
+                </form>
+
+                <a href="{% url 'sistema:export' 'Sobrecarga' %}" class="btn btn-success btn-sm">
                     <i class="bi bi-file-earmark-excel me-1"></i> Exportar
-                </button>
+                </a>
             </div>
         </div>
         <div class="card-body">
@@ -172,6 +242,33 @@
             });
             
             console.log('DataTable inicializado correctamente');
+        });
+
+        // Confirmación con SweetAlert2 para "Calcular sobrecarga del mes".
+        // Se aplica a cualquier form con clase .form-calcular-confirm.
+        document.querySelectorAll('form.form-calcular-confirm').forEach(function(form) {
+            form.addEventListener('submit', function(ev) {
+                if (form.dataset.confirmed === '1') { return; }
+                ev.preventDefault();
+                Swal.fire({
+                    title: form.dataset.titulo || '¿Está seguro?',
+                    text: form.dataset.mensaje || '¿Desea realizar esta acción?',
+                    icon: form.dataset.icono || 'question',
+                    showCancelButton: true,
+                    confirmButtonColor: form.dataset.color || '#0d6efd',
+                    cancelButtonColor: '#6c757d',
+                    confirmButtonText: form.dataset.confirmText || 'Sí, continuar',
+                    cancelButtonText: 'Cancelar',
+                    reverseButtons: true,
+                    focusCancel: true,
+                    customClass: { popup: 'shadow-lg' }
+                }).then(function(result) {
+                    if (result.isConfirmed) {
+                        form.dataset.confirmed = '1';
+                        form.submit();
+                    }
+                });
+            });
         });
     </script>
 

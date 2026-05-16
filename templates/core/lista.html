@@ -166,9 +166,6 @@
                                 <a href="{% url 'sistema:editar_Presupuesto' obj.pk %}" class="btn btn-sm btn-outline-warning-custom" title="Editar">
                                     <i class="bi bi-pencil"></i>
                                 </a>
-                                <button type="button" class="btn btn-sm btn-outline-danger-custom" onclick="eliminarRegistro('{% url 'sistema:eliminar_Presupuesto' obj.pk %}', '{{ obj.academic_period.name }} - {{ obj.month|date:"F Y" }}')">
-                                    <i class="bi bi-trash"></i>
-                                </button>
                                 {% else %}
                                 <button class="btn btn-sm btn-outline-warning-custom" title="Editar">
                                     <i class="bi bi-pencil"></i>

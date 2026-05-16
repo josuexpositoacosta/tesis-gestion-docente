@@ -16,7 +16,7 @@ from .views import (
 from apps.calculo_salarial.views import (
     SobrecargaListView, SobrecargaCreateView, SobrecargaDetailView, SobrecargaUpdateView, SobrecargaDeleteView,
     SobresfuerzoListView, SobresfuerzoCreateView, SobresfuerzoDetailView, SobresfuerzoUpdateView, SobresfuerzoDeleteView,
-    CalcularSobrecargaMesActualView,
+    CalcularSobrecargaMesActualView, CalcularSobresfuerzoMesActualView,
 )
 
 # Vistas de Áreas (con más funcionalidades)
@@ -83,6 +83,7 @@ urlpatterns = [
     path('sobrecargas/<int:pk>/eliminar/', SobrecargaDeleteView.as_view(), name='eliminar_Sobrecarga'),
     
     # Sobresfuerzos (CRUD completo)
+    path('sobresfuerzos/calcular-mes-actual/', CalcularSobresfuerzoMesActualView.as_view(), name='calcular_sobresfuerzo_mes_actual'),
     path('sobresfuerzos/', SobresfuerzoListView.as_view(), name='sobresfuerzos'),
     path('sobresfuerzos/crear/', SobresfuerzoCreateView.as_view(), name='agregar_Sobresfuerzo'),
     path('sobresfuerzos/<int:pk>/', SobresfuerzoDetailView.as_view(), name='detalle_Sobresfuerzo'),
