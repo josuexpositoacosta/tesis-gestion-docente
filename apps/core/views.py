@@ -5,6 +5,7 @@ from django.http import HttpResponse
 from django.contrib import messages
 from django.db import transaction
 from django.db.models import Q
+from django.core.exceptions import ValidationError
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
 import calendar
@@ -532,14 +533,19 @@ class PeriodoCreateView(_NormalizarMesPeriodoMixin, JefeRRHHRequiredMixin, Creat
         return context
 
     def form_valid(self, form):
-        messages.success(self.request, 'Período creado exitosamente')
-        return super().form_valid(form)
+        try:
+            with transaction.atomic():
+                response = super().form_valid(form)
+            messages.success(self.request, 'Período creado exitosamente')
+            return response
+        except ValidationError as e:
+            for field, errors in e.message_dict.items():
+                for error in errors:
+                    form.add_error(field, error)
+                    messages.error(self.request, error)
+            return self.form_invalid(form)
 
     def form_invalid(self, form):
-        messages.error(
-            self.request,
-            'No se pudo crear el período. Revisa los errores resaltados en el formulario.'
-        )
         return super().form_invalid(form)
 
 
@@ -557,14 +563,19 @@ class PeriodoUpdateView(_NormalizarMesPeriodoMixin, JefeRRHHRequiredMixin, Updat
         return context
 
     def form_valid(self, form):
-        messages.success(self.request, 'Período actualizado exitosamente')
-        return super().form_valid(form)
+        try:
+            with transaction.atomic():
+                response = super().form_valid(form)
+            messages.success(self.request, 'Período actualizado exitosamente')
+            return response
+        except ValidationError as e:
+            for field, errors in e.message_dict.items():
+                for error in errors:
+                    form.add_error(field, error)
+                    messages.error(self.request, error)
+            return self.form_invalid(form)
 
     def form_invalid(self, form):
-        messages.error(
-            self.request,
-            'No se pudo actualizar el período. Revisa los errores resaltados en el formulario.'
-        )
         return super().form_invalid(form)
 
 
